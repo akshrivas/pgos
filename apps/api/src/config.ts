@@ -1,0 +1,41 @@
+import { z } from 'zod';
+
+/**
+ * Environment configuration, validated once at startup. Development and tests
+ * get safe placeholder secrets; production refuses to start without real ones.
+ */
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().default(3000),
+  DATABASE_URL: z.string().min(1),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_REFRESH_PEPPER: z.string().min(32),
+  OTP_PEPPER: z.string().min(32),
+  SMS_PROVIDER: z.enum(['console', 'msg91']).default('console'),
+  MSG91_AUTH_KEY: z.string().optional(),
+  MSG91_TEMPLATE_ID: z.string().optional(),
+  PUBLIC_BASE_URL: z.string().url().default('http://localhost:3000'),
+});
+
+export type AppConfig = z.infer<typeof schema>;
+
+const DEV_SECRET = 'dev-only-secret-do-not-use-in-production-0000';
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const isProd = env.NODE_ENV === 'production';
+  const withDefaults = isProd
+    ? env
+    : {
+        JWT_ACCESS_SECRET: DEV_SECRET,
+        JWT_REFRESH_PEPPER: DEV_SECRET,
+        OTP_PEPPER: DEV_SECRET,
+        ...env,
+      };
+  const config = schema.parse(withDefaults);
+  if (isProd && config.SMS_PROVIDER === 'console') {
+    throw new Error('SMS_PROVIDER=console is not allowed in production');
+  }
+  return config;
+}
+
+export const APP_CONFIG = Symbol('APP_CONFIG');

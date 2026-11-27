@@ -1,0 +1,582 @@
+// PG Management OS — data model (FSD §4).
+//
+// Rules enforced here and in migrations:
+// - Every business table carries org_id; RLS policies use it as a second guard (FSD §3).
+// - Money is BIGINT paise. Never floats.
+// - Business dates are DATE (IST calendar days); instants are TIMESTAMPTZ.
+// - charges, payments, deposit_entries and audit_log are append-only (DB triggers).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  MANAGER
+}
+
+enum Language {
+  en
+  hi
+}
+
+enum GenderType {
+  BOYS
+  GIRLS
+  COED
+}
+
+enum PropertyStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum BillingMode {
+  BED
+  ROOM
+}
+
+enum RoomStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum BedStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum IdType {
+  AADHAAR
+  PAN
+  DRIVING_LICENCE
+  PASSPORT
+  OTHER
+}
+
+enum StayStatus {
+  ACTIVE
+  NOTICE
+  CLOSED
+}
+
+enum ChargeKind {
+  RENT
+  LATE_FEE
+  ELECTRICITY
+  EXTRA
+  DISCOUNT
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  BANK
+  OTHER
+  DEPOSIT_ADJUST
+}
+
+enum PaymentPurpose {
+  DUES
+  DEPOSIT
+}
+
+enum DepositEntryType {
+  COLLECTED
+  DEDUCTED
+  REFUNDED
+}
+
+enum ExpenseCategory {
+  ELECTRICITY
+  WATER
+  FOOD
+  STAFF_SALARY
+  MAINTENANCE
+  INTERNET
+  HOUSEKEEPING
+  OTHER
+}
+
+enum ExpenseStatus {
+  APPROVED
+  NEEDS_APPROVAL
+  REJECTED
+}
+
+enum MessageKind {
+  RENT_REMINDER
+  RECEIPT
+  VACANCY_SHARE
+  SETTLEMENT
+}
+
+enum MessageChannel {
+  WA_LINK
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+// ── Identity (not org-scoped) ──────────────────────────────────────────────
+
+model User {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phone     String   @unique
+  name      String?
+  language  Language @default(hi)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships Membership[]
+  sessions    AuthSession[]
+
+  @@map("users")
+}
+
+/// One OTP challenge per phone (FR-1.1). Code is stored hashed.
+model OtpChallenge {
+  phone       String    @id
+  codeHash    String    @map("code_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  attempts    Int       @default(0)
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
+  sentCount   Int       @default(0) @map("sent_count")
+  windowStart DateTime  @default(now()) @map("window_start") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("otp_challenges")
+}
+
+/// Refresh-token session per device (FR-1.5). Token stored hashed; rotated on refresh.
+model AuthSession {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  deviceId   String?   @map("device_id")
+  pushToken  String?   @map("push_token")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+// ── Organisation and access ────────────────────────────────────────────────
+
+model Organization {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  plan      String   @default("PILOT")
+  language  Language @default(hi)
+  /// OrgSettings JSON (see @pgos/shared settings.ts)
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships Membership[]
+  properties  Property[]
+  invites     Invite[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId             String   @map("org_id") @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  role              Role
+  /// Properties a Manager may access. Ignored for Owners (all properties).
+  propertyIds       String[] @default([]) @map("property_ids") @db.Uuid
+  expenseLimitPaise BigInt?  @map("expense_limit_paise")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Invite {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId             String       @map("org_id") @db.Uuid
+  phone             String
+  role              Role         @default(MANAGER)
+  propertyIds       String[]     @default([]) @map("property_ids") @db.Uuid
+  expenseLimitPaise BigInt?      @map("expense_limit_paise")
+  status            InviteStatus @default(PENDING)
+  expiresAt         DateTime     @map("expires_at") @db.Timestamptz(3)
+  createdBy         String       @map("created_by") @db.Uuid
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([phone, status])
+  @@index([orgId])
+  @@map("invites")
+}
+
+// ── Inventory ──────────────────────────────────────────────────────────────
+
+model Property {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId         String         @map("org_id") @db.Uuid
+  name          String
+  address       String         @default("")
+  city          String         @default("")
+  genderType    GenderType     @map("gender_type")
+  upiId         String?        @map("upi_id")
+  upiName       String?        @map("upi_name")
+  receiptPrefix String         @map("receipt_prefix")
+  /// PropertySettings JSON (FSD §6), merged with defaults on read
+  settings      Json           @default("{}")
+  status        PropertyStatus @default(ACTIVE)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  org            Organization    @relation(fields: [orgId], references: [id], onDelete: Restrict)
+  rooms          Room[]
+  stays          Stay[]
+  expenses       Expense[]
+  receiptCounter ReceiptCounter?
+
+  @@index([orgId])
+  @@map("properties")
+}
+
+model Room {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId         String      @map("org_id") @db.Uuid
+  propertyId    String      @map("property_id") @db.Uuid
+  number        String
+  buildingLabel String?     @map("building_label")
+  floorLabel    String?     @map("floor_label")
+  sharing       Int
+  billingMode   BillingMode @map("billing_mode")
+  /// Rent for the whole room (ROOM billing). Null for BED billing.
+  roomRentPaise BigInt?     @map("room_rent_paise")
+  amenities     String[]    @default([])
+  status        RoomStatus  @default(ACTIVE)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property    Property         @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  beds        Bed[]
+  allocations StayAllocation[]
+
+  @@unique([propertyId, number])
+  @@index([orgId])
+  @@map("rooms")
+}
+
+model Bed {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId        String    @map("org_id") @db.Uuid
+  roomId       String    @map("room_id") @db.Uuid
+  label        String
+  bedRentPaise BigInt    @map("bed_rent_paise")
+  status       BedStatus @default(ACTIVE)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  room        Room             @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  allocations StayAllocation[]
+
+  @@unique([roomId, label])
+  @@index([orgId])
+  @@map("beds")
+}
+
+// ── Tenants and stays ──────────────────────────────────────────────────────
+
+model Tenant {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId          String    @map("org_id") @db.Uuid
+  name           String
+  phone          String
+  altPhone       String?   @map("alt_phone")
+  gender         String?
+  occupation     String?
+  homeAddress    String?   @map("home_address")
+  emergencyName  String?   @map("emergency_name")
+  emergencyPhone String?   @map("emergency_phone")
+  language       Language  @default(hi)
+  idType         IdType?   @map("id_type")
+  /// AES-256-GCM ciphertext (FSD §9 ID documents)
+  idNumberEnc    String?   @map("id_number_enc")
+  idLast4        String?   @map("id_last4")
+  idDocKeys      String[]  @default([]) @map("id_doc_keys")
+  consentAt      DateTime? @map("consent_at") @db.Timestamptz(3)
+  consentText    String?   @map("consent_text")
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  stays Stay[]
+
+  @@index([orgId, phone])
+  @@map("tenants")
+}
+
+model Stay {
+  id                   String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId                String     @map("org_id") @db.Uuid
+  tenantId             String     @map("tenant_id") @db.Uuid
+  propertyId           String     @map("property_id") @db.Uuid
+  status               StayStatus @default(ACTIVE)
+  checkInDate          DateTime   @map("check_in_date") @db.Date
+  noticeDate           DateTime?  @map("notice_date") @db.Date
+  expectedCheckoutDate DateTime?  @map("expected_checkout_date") @db.Date
+  checkOutDate         DateTime?  @map("check_out_date") @db.Date
+  billingAnchorDay     Int        @map("billing_anchor_day")
+  depositAgreedPaise   BigInt     @default(0) @map("deposit_agreed_paise")
+  /// LateFeeRule JSON overriding the property rule for this stay
+  lateFeeOverride      Json?      @map("late_fee_override")
+  /// ROOM billing: other occupants listed by name, not charged (FSD §6.1)
+  otherOccupants       String[]   @default([]) @map("other_occupants")
+  createdBy            String     @map("created_by") @db.Uuid
+  createdAt            DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  property       Property         @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  allocations    StayAllocation[]
+  charges        Charge[]
+  payments       Payment[]
+  depositEntries DepositEntry[]
+
+  @@index([orgId, status])
+  @@index([propertyId, status])
+  @@index([tenantId])
+  @@map("stays")
+}
+
+/// Bed transfers and rent changes end the current row and start a new one.
+/// Partial unique indexes (migration) stop two open allocations on one bed or room.
+model StayAllocation {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId     String    @map("org_id") @db.Uuid
+  stayId    String    @map("stay_id") @db.Uuid
+  roomId    String    @map("room_id") @db.Uuid
+  /// Null when the stay holds the whole room (ROOM billing)
+  bedId     String?   @map("bed_id") @db.Uuid
+  rentPaise BigInt    @map("rent_paise")
+  startDate DateTime  @map("start_date") @db.Date
+  endDate   DateTime? @map("end_date") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  stay Stay @relation(fields: [stayId], references: [id], onDelete: Restrict)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  bed  Bed? @relation(fields: [bedId], references: [id], onDelete: Restrict)
+
+  @@index([stayId])
+  @@index([orgId])
+  @@map("stay_allocations")
+}
+
+// ── Money (append-only) ────────────────────────────────────────────────────
+
+model Charge {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId            String     @map("org_id") @db.Uuid
+  propertyId       String     @map("property_id") @db.Uuid
+  stayId           String     @map("stay_id") @db.Uuid
+  kind             ChargeKind
+  periodStart      DateTime?  @map("period_start") @db.Date
+  periodEnd        DateTime?  @map("period_end") @db.Date
+  dueDate          DateTime   @map("due_date") @db.Date
+  /// Negative for DISCOUNT and reversal rows
+  amountPaise      BigInt     @map("amount_paise")
+  reversesChargeId String?    @map("reverses_charge_id") @db.Uuid
+  /// LATE_FEE: the RENT charge it is for
+  sourceChargeId   String?    @map("source_charge_id") @db.Uuid
+  note             String?
+  createdBy        String?    @map("created_by") @db.Uuid
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  stay        Stay                @relation(fields: [stayId], references: [id], onDelete: Restrict)
+  reverses    Charge?             @relation("ChargeReversal", fields: [reversesChargeId], references: [id], onDelete: Restrict)
+  reversedBy  Charge[]            @relation("ChargeReversal")
+  allocations PaymentAllocation[]
+
+  @@index([stayId])
+  @@index([orgId, dueDate])
+  @@index([propertyId, dueDate])
+  @@map("charges")
+}
+
+model Payment {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId             String         @map("org_id") @db.Uuid
+  propertyId        String         @map("property_id") @db.Uuid
+  stayId            String         @map("stay_id") @db.Uuid
+  /// Negative for reversal rows
+  amountPaise       BigInt         @map("amount_paise")
+  method            PaymentMethod
+  reference         String?
+  purpose           PaymentPurpose
+  receivedAt        DateTime       @map("received_at") @db.Timestamptz(3)
+  receivedBy        String         @map("received_by") @db.Uuid
+  receiptNo         String?        @map("receipt_no")
+  /// Long random token for the public receipt page GET /r/:token (FR-5.4)
+  receiptToken      String?        @unique @map("receipt_token")
+  reversesPaymentId String?        @map("reverses_payment_id") @db.Uuid
+  reason            String?
+  clientUuid        String         @map("client_uuid") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  stay        Stay                @relation(fields: [stayId], references: [id], onDelete: Restrict)
+  reverses    Payment?            @relation("PaymentReversal", fields: [reversesPaymentId], references: [id], onDelete: Restrict)
+  reversedBy  Payment[]           @relation("PaymentReversal")
+  allocations PaymentAllocation[]
+
+  @@unique([orgId, clientUuid])
+  @@unique([propertyId, receiptNo])
+  @@index([stayId])
+  @@index([orgId, receivedAt])
+  @@map("payments")
+}
+
+/// Derived from the FIFO ledger replay (FSD §6.2); rewritten when the stay's ledger changes.
+model PaymentAllocation {
+  paymentId   String @map("payment_id") @db.Uuid
+  chargeId    String @map("charge_id") @db.Uuid
+  orgId       String @map("org_id") @db.Uuid
+  amountPaise BigInt @map("amount_paise")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  charge  Charge  @relation(fields: [chargeId], references: [id], onDelete: Restrict)
+
+  @@id([paymentId, chargeId])
+  @@index([chargeId])
+  @@map("payment_allocations")
+}
+
+model DepositEntry {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId       String           @map("org_id") @db.Uuid
+  stayId      String           @map("stay_id") @db.Uuid
+  type        DepositEntryType
+  /// Always positive; the type gives the sign
+  amountPaise BigInt           @map("amount_paise")
+  paymentId   String?          @map("payment_id") @db.Uuid
+  chargeId    String?          @map("charge_id") @db.Uuid
+  method      PaymentMethod?
+  note        String?
+  createdBy   String           @map("created_by") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  stay Stay @relation(fields: [stayId], references: [id], onDelete: Restrict)
+
+  @@index([stayId])
+  @@index([orgId])
+  @@map("deposit_entries")
+}
+
+model Expense {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId             String          @map("org_id") @db.Uuid
+  propertyId        String          @map("property_id") @db.Uuid
+  category          ExpenseCategory
+  /// Negative for reversal rows
+  amountPaise       BigInt          @map("amount_paise")
+  spentOn           DateTime        @map("spent_on") @db.Date
+  method            PaymentMethod
+  note              String?
+  photoKey          String?         @map("photo_key")
+  status            ExpenseStatus   @default(APPROVED)
+  approvedBy        String?         @map("approved_by") @db.Uuid
+  approvedAt        DateTime?       @map("approved_at") @db.Timestamptz(3)
+  reversesExpenseId String?         @map("reverses_expense_id") @db.Uuid
+  reason            String?
+  clientUuid        String          @map("client_uuid") @db.Uuid
+  createdBy         String          @map("created_by") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+
+  @@unique([orgId, clientUuid])
+  @@index([orgId, spentOn])
+  @@index([propertyId, spentOn])
+  @@map("expenses")
+}
+
+/// Gap-free receipt numbers per property; incremented inside the payment transaction.
+model ReceiptCounter {
+  propertyId String @id @map("property_id") @db.Uuid
+  orgId      String @map("org_id") @db.Uuid
+  nextNo     Int    @default(1) @map("next_no")
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+
+  @@map("receipt_counters")
+}
+
+// ── Support ────────────────────────────────────────────────────────────────
+
+model MessageLog {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId      String         @map("org_id") @db.Uuid
+  stayId     String?        @map("stay_id") @db.Uuid
+  propertyId String?        @map("property_id") @db.Uuid
+  kind       MessageKind
+  channel    MessageChannel @default(WA_LINK)
+  createdBy  String         @map("created_by") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([orgId, createdAt])
+  @@index([stayId, kind, createdAt])
+  @@map("message_log")
+}
+
+/// Append-only (FR-11.3): UPDATE and DELETE are rejected by a trigger.
+model AuditLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entity      String
+  entityId    String?  @map("entity_id") @db.Uuid
+  before      Json?
+  after       Json?
+  deviceId    String?  @map("device_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([orgId, createdAt])
+  @@index([orgId, actorUserId, createdAt])
+  @@index([orgId, entity, createdAt])
+  @@map("audit_log")
+}
+
+/// Stored responses for Idempotency-Key replays (FSD §8).
+model IdempotencyKey {
+  orgId        String   @map("org_id") @db.Uuid
+  key          String   @db.Uuid
+  method       String
+  path         String
+  requestHash  String   @map("request_hash")
+  statusCode   Int      @map("status_code")
+  responseBody Json     @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([orgId, key])
+  @@map("idempotency_keys")
+}
