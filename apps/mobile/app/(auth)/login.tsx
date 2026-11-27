@@ -17,12 +17,13 @@ export default function Login() {
   const setPendingPhone = useAuth((s) => s.setPendingPhone);
   const form = useForm<{ phone: string }>({ resolver: zodResolver(otpSendSchema), defaultValues: { phone: '' } });
   const send = useMutation({
-    mutationFn: (phone: string) => api('/auth/otp/send', { method: 'POST', auth: false, body: { phone } }),
+    mutationFn: (phone: string) =>
+      api<{ expiresInSeconds: number; demoCode?: string }>('/auth/otp/send', { method: 'POST', auth: false, body: { phone } }),
   });
 
   const onSubmit = form.handleSubmit(async ({ phone }) => {
-    await send.mutateAsync(phone);
-    setPendingPhone(phone);
+    const res = await send.mutateAsync(phone);
+    setPendingPhone(phone, res.demoCode ?? null);
     router.push('/otp');
   });
 

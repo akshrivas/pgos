@@ -17,9 +17,11 @@ interface AuthState {
   currentOrgId: string | null;
   /** Phone typed on the login screen, carried to the OTP screen. */
   pendingPhone: string | null;
+  /** Public demo only: the OTP returned by the API instead of an SMS. */
+  demoCode: string | null;
 
   boot: () => Promise<void>;
-  setPendingPhone: (phone: string | null) => void;
+  setPendingPhone: (phone: string | null, demoCode?: string | null) => void;
   applySession: (session: SessionResponse) => Promise<void>;
   completeOnboarding: (accessToken: string, orgId: string) => Promise<void>;
   setUser: (user: UserInfo) => void;
@@ -42,6 +44,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   memberships: [],
   currentOrgId: null,
   pendingPhone: null,
+  demoCode: null,
 
   /** On app start: exchange the stored refresh token for a session (FR-1.5: 30-day sessions). */
   boot: async () => {
@@ -49,12 +52,13 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (!token) set({ status: 'signedOut' });
   },
 
-  setPendingPhone: (phone) => set({ pendingPhone: phone }),
+  setPendingPhone: (phone, demoCode = null) => set({ pendingPhone: phone, demoCode }),
 
   applySession: async (session) => {
     await writeRefreshToken(session.refreshToken);
     if (session.currentOrgId) storage.set(LAST_ORG_KEY, session.currentOrgId);
-    setLanguage(session.user.language);
+    // A brand-new user has no saved language yet: keep what they picked on the login screen.
+    if (session.user.name) setLanguage(session.user.language);
     set({
       accessToken: session.accessToken,
       user: session.user,

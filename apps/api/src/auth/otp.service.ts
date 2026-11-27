@@ -28,7 +28,7 @@ export class OtpService {
     return hmac(this.config.OTP_PEPPER, `${phone}:${code}`);
   }
 
-  async send(phone: string, now = new Date()): Promise<{ expiresInSeconds: number }> {
+  async send(phone: string, now = new Date()): Promise<{ expiresInSeconds: number; demoCode?: string }> {
     const existing = await this.prisma.otpChallenge.findUnique({ where: { phone } });
     if (existing?.lockedUntil && existing.lockedUntil > now) {
       throw new ApiError('OTP_LOCKED', 'Too many wrong attempts', { retryAt: existing.lockedUntil.toISOString() });
@@ -63,8 +63,8 @@ export class OtpService {
       updatedAt: now,
     };
     await this.prisma.otpChallenge.upsert({ where: { phone }, create: { phone, ...data }, update: data });
-    await this.sms.sendOtp(phone, code);
-    return { expiresInSeconds: OTP_TTL_SECONDS };
+    const sent = await this.sms.sendOtp(phone, code);
+    return sent ? { expiresInSeconds: OTP_TTL_SECONDS, demoCode: sent.demoCode } : { expiresInSeconds: OTP_TTL_SECONDS };
   }
 
   /** Throws OTP_* errors; on success the challenge is consumed. */

@@ -28,6 +28,7 @@ const hi: Strings = {
     resend: 'कोड दोबारा भेजें',
     resendIn: '{{seconds}} सेकंड में दोबारा भेजें',
     changeNumber: 'नंबर बदलें',
+    demoCode: 'डेमो: आपका कोड {{code}} है (डेमो में SMS नहीं जाता)',
   },
   onboarding: {
     stepOf: 'चरण {{step}} / {{total}}',

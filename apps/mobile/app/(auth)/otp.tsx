@@ -15,6 +15,8 @@ const RESEND_SECONDS = 30;
 export default function Otp() {
   const { t } = useTranslation();
   const phone = useAuth((s) => s.pendingPhone);
+  const demoCode = useAuth((s) => s.demoCode);
+  const setPendingPhone = useAuth((s) => s.setPendingPhone);
   const applySession = useAuth((s) => s.applySession);
   const [code, setCode] = useState('');
   const [wait, setWait] = useState(RESEND_SECONDS);
@@ -34,8 +36,12 @@ export default function Otp() {
     onSuccess: (session) => applySession(session),
   });
   const resend = useMutation({
-    mutationFn: () => api('/auth/otp/send', { method: 'POST', auth: false, body: { phone } }),
-    onSuccess: () => setWait(RESEND_SECONDS),
+    mutationFn: () =>
+      api<{ demoCode?: string }>('/auth/otp/send', { method: 'POST', auth: false, body: { phone } }),
+    onSuccess: (res) => {
+      setWait(RESEND_SECONDS);
+      setPendingPhone(phone, res.demoCode ?? null);
+    },
   });
 
   const submit = () => {
@@ -48,6 +54,11 @@ export default function Otp() {
         <Text className="text-2xl font-bold text-ink">{t('auth.otpTitle')}</Text>
         <Text className="mt-2 text-base text-ink-muted">{t('auth.otpSentTo', { phone: phone ?? '' })}</Text>
       </View>
+      {demoCode ? (
+        <View className="mb-3 rounded-xl bg-notice-bg p-3">
+          <Text className="text-base text-notice">{t('auth.demoCode', { code: demoCode })}</Text>
+        </View>
+      ) : null}
       {verify.error ? <ErrorBanner message={errorMessage(t, verify.error)} /> : null}
       {resend.error ? <ErrorBanner message={errorMessage(t, resend.error)} /> : null}
       <Field

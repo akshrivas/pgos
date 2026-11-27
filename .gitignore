@@ -16,3 +16,4 @@ apps/mobile/android/
 *.p12
 *.key
 *.mobileprovision
+public/

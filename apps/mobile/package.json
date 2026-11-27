@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "export:android": "expo export --platform android"
+    "export:android": "expo export --platform android",
+    "vercel-build": "CI=1 EXPO_PUBLIC_API_URL=/ expo export --platform web --output-dir ../../public --clear"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

@@ -4,7 +4,16 @@ import { APP_CONFIG, type AppConfig } from '../config';
 export const SMS_PROVIDER = Symbol('SMS_PROVIDER');
 
 export interface SmsProvider {
-  sendOtp(phoneE164: string, code: string): Promise<void>;
+  /** May return the code for the public demo (DemoSmsProvider); real providers return nothing. */
+  sendOtp(phoneE164: string, code: string): Promise<void | { demoCode: string }>;
+}
+
+/** Public demo only (DEMO_MODE=true): no SMS; the app shows the code on screen. */
+@Injectable()
+export class DemoSmsProvider implements SmsProvider {
+  async sendOtp(_phone: string, code: string): Promise<{ demoCode: string }> {
+    return { demoCode: code };
+  }
 }
 
 /** Development only: writes the OTP to the server log. Refused in production by config. */

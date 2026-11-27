@@ -11,7 +11,9 @@ const schema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_PEPPER: z.string().min(32),
   OTP_PEPPER: z.string().min(32),
-  SMS_PROVIDER: z.enum(['console', 'msg91']).default('console'),
+  SMS_PROVIDER: z.enum(['console', 'msg91', 'demo']).default('console'),
+  /** Public demo: the OTP is returned to the app instead of sent by SMS. Never for real data. */
+  DEMO_MODE: z.enum(['true', 'false']).default('false'),
   MSG91_AUTH_KEY: z.string().optional(),
   MSG91_TEMPLATE_ID: z.string().optional(),
   PUBLIC_BASE_URL: z.string().url().default('http://localhost:3000'),
@@ -34,6 +36,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const config = schema.parse(withDefaults);
   if (isProd && config.SMS_PROVIDER === 'console') {
     throw new Error('SMS_PROVIDER=console is not allowed in production');
+  }
+  if (config.SMS_PROVIDER === 'demo' && config.DEMO_MODE !== 'true') {
+    throw new Error('SMS_PROVIDER=demo requires DEMO_MODE=true');
   }
   return config;
 }

@@ -13,7 +13,8 @@
     "lint": "turbo run lint",
     "db:migrate": "npm run db:migrate -w @pgos/api",
     "dev:api": "npm run start:dev -w @pgos/api",
-    "dev:mobile": "npm run start -w @pgos/mobile"
+    "dev:mobile": "npm run start -w @pgos/mobile",
+    "vercel-build": "npm run build -w @pgos/shared && npm run vercel-build -w @pgos/api && npm run vercel-build -w @pgos/mobile"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

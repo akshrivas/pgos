@@ -26,6 +26,7 @@ const en = {
     resend: 'Resend code',
     resendIn: 'Resend in {{seconds}}s',
     changeNumber: 'Change number',
+    demoCode: 'Demo: your code is {{code}} (no SMS is sent in the demo)',
   },
   onboarding: {
     stepOf: 'Step {{step}} of {{total}}',
