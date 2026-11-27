@@ -1,7 +1,7 @@
 import { formatDisplayDate, formatINR } from '@pgos/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, Eye, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, TrendingUp } from 'lucide-react-native';
+import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, DoorOpen, Eye, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, TrendingUp } from 'lucide-react-native';
 import { agoKey, sendReminder } from '../../../src/features/remind';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -183,10 +183,11 @@ export default function TenantProfileScreen() {
               <ListItem icon={ArrowLeftRight} tone="info" title={t('tenant.transfer')} onPress={() => router.push({ pathname: '/stay/[id]/transfer', params: { id: stay.id } })} />
               <ListItem icon={TrendingUp} tone="ink" title={t('tenant.changeRent')} onPress={() => router.push({ pathname: '/stay/[id]/rent', params: { id: stay.id } })} />
               {stay.status === 'NOTICE' ? (
-                <ListItem icon={RotateCcw} tone="notice" title={t('tenant.withdrawNotice')} onPress={() => withdraw.mutate(stay.id)} last />
+                <ListItem icon={RotateCcw} tone="notice" title={t('tenant.withdrawNotice')} onPress={() => withdraw.mutate(stay.id)} />
               ) : (
-                <ListItem icon={CalendarX2} tone="notice" title={t('tenant.giveNotice')} onPress={() => router.push({ pathname: '/stay/[id]/notice', params: { id: stay.id } })} last />
+                <ListItem icon={CalendarX2} tone="notice" title={t('tenant.giveNotice')} onPress={() => router.push({ pathname: '/stay/[id]/notice', params: { id: stay.id } })} />
               )}
+              <ListItem icon={DoorOpen} tone="blocked" title={t('tenant.checkOut')} onPress={() => router.push({ pathname: '/checkout', params: { stayId: stay.id, name: tenant.name } })} last />
             </ListGroup>
           </Section>
 

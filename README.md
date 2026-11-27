@@ -21,4 +21,4 @@ EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 npm run dev:mobile
 | Week 2 – Inventory | Properties, bulk rooms, beds, room grid, settings API | API done; settings screens pending |
 | Week 3 – Tenants | Tenants, ID + consent, check-in, transfer, notice | Done (ID photo upload pending) |
 | Week 4 – Money core | Rent jobs, charges, payments, receipts, deposits, WhatsApp | Done (offline payment queue pending) |
-| Week 5 – Owner view | Today, expenses, checkout, reports, audit screen, night push | Settlement engine done; rest pending |
+| Week 5 – Owner view | Today, expenses, checkout, reports, audit screen, night push | Done (push needs an EAS build) |

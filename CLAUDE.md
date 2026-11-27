@@ -90,5 +90,12 @@ Hand-written SQL (RLS, triggers, partial indexes) lives in migrations, not the s
   COLLECTED). DEPOSIT_ADJUST payments are reversed with the settlement, not on their own.
 - A late-fee reversal made by the job carries note `latefee.replace`; any other LATE_FEE reversal
   is an Owner waiver and the fee is never re-created.
+- Check-out (§6.5): the preview proposes the short-notice deduction; the Owner's confirmed list
+  replaces it. Managers can preview, only Owners confirm (`checkout.approve`). Unused advance credit
+  at check-out stays on the ledger (`creditToReturnPaise` is shown, not paid out automatically).
+- Report PDFs are served from a 7-day signed link (`/v1/reports/pdf/:token`) so they can be shared
+  on WhatsApp; the requester's membership is re-checked when the link is opened.
+- Night summary push (FR-8.4) needs an EAS project id in the app config; without it the app skips
+  registration. Cron `GET /v1/jobs/night` at 15:30 UTC (21:00 IST).
 - Payments and expenses are not yet queued offline (FSD §3 Offline): a failed save shows an error
   and a retry reuses the same Idempotency-Key.

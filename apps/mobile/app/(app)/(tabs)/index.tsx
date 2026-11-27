@@ -141,7 +141,7 @@ export default function Today() {
           <QuickAction icon={IndianRupee} tone="brand" label={t('collect.button')} onPress={() => router.push('/collect')} />
           <QuickAction icon={UserPlus} tone="info" label={t('today.addTenant')} onPress={() => router.push('/tenant-new')} />
           <QuickAction icon={Share2} tone="notice" label={t('today.shareBeds')} onPress={() => (shareUrl ? Linking.openURL(shareUrl) : soon())} />
-          <QuickAction icon={Receipt} tone="ink" label={t('today.addExpense')} onPress={soon} />
+          <QuickAction icon={Receipt} tone="ink" label={t('today.addExpense')} onPress={() => router.push('/add-expense')} />
         </View>
       </Section>
 
@@ -159,7 +159,7 @@ export default function Today() {
             ) : null}
             {actions.checkoutsIn7Days ? <ActionRow icon={DoorOpen} tone="info" title={t('today.checkoutsSoon', { count: actions.checkoutsIn7Days })} onPress={() => router.push('/tenants')} /> : null}
             {actions.noticesGiven ? <ActionRow icon={CalendarClock} tone="ink" title={t('today.noticesGiven', { count: actions.noticesGiven })} onPress={() => router.push('/tenants')} /> : null}
-            {actions.expensesAwaitingApproval ? <ActionRow icon={Receipt} tone="blocked" title={t('today.approvals', { count: actions.expensesAwaitingApproval })} onPress={soon} /> : null}
+            {actions.expensesAwaitingApproval ? <ActionRow icon={Receipt} tone="blocked" title={t('today.approvals', { count: actions.expensesAwaitingApproval })} onPress={() => router.push({ pathname: '/money', params: { tab: 'expenses' } })} /> : null}
           </Card>
         ) : (
           <Card className="flex-row items-center">

@@ -28,10 +28,12 @@ export class ActivityService {
       actorName: r.actorUserId ? (names.get(r.actorUserId) ?? null) : null,
       createdAt: r.createdAt.toISOString(),
       // A small, safe summary for the list; full before/after stays in the database.
-      amountPaise: pickAmount(r.after),
+      amountPaise: MONEY_ENTITIES.has(r.entity) ? pickAmount(r.after) : null,
     }));
   }
 }
+
+const MONEY_ENTITIES = new Set(['payments', 'charges', 'expenses', 'stays']);
 
 function pickAmount(after: unknown): number | null {
   if (after && typeof after === 'object') {

@@ -213,3 +213,67 @@ export interface DashboardToday {
   money: { billedPaise: number; collectedPaise: number; pendingPaise: number; expensesPaise: number; profitPaise: number | null; depositsHeldPaise: number };
   actions: { dues: { count: number; amountPaise: number; dueToday: number }; checkoutsIn7Days: number; noticesGiven: number; expensesAwaitingApproval: number };
 }
+
+export interface ExpenseItem {
+  id: string;
+  propertyId: string;
+  category: string;
+  amountPaise: number;
+  spentOn: string;
+  method: string;
+  note: string | null;
+  status: 'APPROVED' | 'NEEDS_APPROVAL' | 'REJECTED';
+  reversesExpenseId: string | null;
+  createdByName: string | null;
+  reversed: boolean;
+}
+
+export interface ExpenseList {
+  month: string;
+  totalPaise: number;
+  byCategory: { category: string; amountPaise: number }[];
+  pendingApproval: number;
+  items: ExpenseItem[];
+}
+
+export interface Deduction {
+  kind: 'DAMAGE' | 'SHORT_NOTICE' | 'OTHER';
+  note: string;
+  amountPaise: number;
+}
+
+export interface SettlementPreview {
+  checkoutDate: string;
+  noticeDate: string | null;
+  expectedCheckoutDate: string | null;
+  shortNoticeDays: number;
+  depositHeldPaise: number;
+  pendingDuesPaise: number;
+  creditPaise: number;
+  rentReversals: { chargeId: string; amountPaise: number; reason: 'NOT_STAYED' | 'UNUSED_DAYS' }[];
+  deductions: Deduction[];
+}
+
+export interface MonthlyReport {
+  month: string;
+  properties: string[];
+  billedPaise: number;
+  collectedPaise: number;
+  collectedByMethod: { method: string; amountPaise: number }[];
+  outstandingPaise: number;
+  expensesPaise: number | null;
+  expensesByCategory: { category: string; amountPaise: number }[] | null;
+  profitPaise: number | null;
+  depositsHeldPaise: number;
+  occupancy: { occupiedBeds: number; noticeBeds: number; activeBeds: number; vacantBeds: number; occupancyPct: number };
+}
+
+export interface ActivityRow {
+  id: string;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  actorName: string | null;
+  createdAt: string;
+  amountPaise: number | null;
+}

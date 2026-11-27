@@ -1,9 +1,14 @@
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { registerForPush } from '../../src/features/push';
 import { useTranslation } from 'react-i18next';
 import { colors } from '../../src/ui';
 
 export default function AppLayout() {
   const { t } = useTranslation();
+  useEffect(() => {
+    registerForPush().catch(() => undefined);
+  }, []);
   return (
     <Stack
       screenOptions={{
@@ -27,6 +32,10 @@ export default function AppLayout() {
       <Stack.Screen name="remind" options={{ title: t('remind.title') }} />
       <Stack.Screen name="add-charge" options={{ title: t('charge.title') }} />
       <Stack.Screen name="payment-reverse" options={{ title: t('reverse.title') }} />
+      <Stack.Screen name="add-expense" options={{ title: t('expense.add') }} />
+      <Stack.Screen name="checkout" options={{ title: t('checkout.title') }} />
+      <Stack.Screen name="reports" options={{ title: t('reports.title') }} />
+      <Stack.Screen name="activity" options={{ title: t('activity.title') }} />
     </Stack>
   );
 }

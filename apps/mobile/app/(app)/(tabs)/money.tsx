@@ -1,15 +1,17 @@
 import { formatDisplayDate, formatINR, monthBounds, todayIST } from '@pgos/shared';
-import { router } from 'expo-router';
-import { BellRing, IndianRupee, ReceiptText, Wallet } from 'lucide-react-native';
-import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { BellRing, Check, IndianRupee, Plus, ReceiptText, Wallet, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { api } from '../../../src/lib/api';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { PropertySwitcher } from '../../../src/features/PropertySwitcher';
 import { useDues, usePayments, useSelectedProperty } from '../../../src/features/queries';
 import { agoKey, sendReminder } from '../../../src/features/remind';
 import { errorMessage } from '../../../src/lib/errors';
-import type { DueRow, PaymentRow } from '../../../src/lib/types';
-import { useIsOwner } from '../../../src/state/auth';
+import type { DueRow, ExpenseList, PaymentRow } from '../../../src/lib/types';
+import { useAuth, useIsOwner } from '../../../src/state/auth';
 import { Avatar, Button, Card, Choice, colors, EmptyState, ErrorBanner, Header, ListGroup, Loading, Num, Pill, Screen, T, tap } from '../../../src/ui';
 
 function DueItem({ d, last }: { d: DueRow; last: boolean }) {
@@ -102,11 +104,96 @@ function PaymentItem({ p, last, isOwner }: { p: PaymentRow; last: boolean; isOwn
   );
 }
 
+function Expenses({ propertyId, isOwner }: { propertyId: string | null | undefined; isOwner: boolean }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const orgId = useAuth((s) => s.currentOrgId);
+  const month = todayIST().slice(0, 7);
+  const q = useQuery({
+    queryKey: ['org', orgId, 'expenses', month, propertyId ?? 'all'],
+    queryFn: () => api<ExpenseList>(`/expenses?month=${month}${propertyId ? `&propertyId=${propertyId}` : ''}`),
+  });
+  const decide = useMutation({
+    mutationFn: ({ id, approve }: { id: string; approve: boolean }) => api(`/expenses/${id}/approve`, { method: 'POST', body: { approve } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['org', orgId] }),
+  });
+  if (q.isLoading) return <Loading />;
+  if (q.error || !q.data) return <ErrorBanner message={errorMessage(t, q.error)} onRetry={() => q.refetch()} retryLabel={t('common.retry')} />;
+  const d = q.data;
+  return (
+    <>
+      <Card className="mb-4">
+        <View className="flex-row items-center">
+          <View className="flex-1">
+            <T className="text-xs text-ink-muted">{t('expense.total')}</T>
+            <Num className="mt-1 text-[28px]">{formatINR(d.totalPaise)}</Num>
+          </View>
+          <Button size="md" icon={Plus} title={t('expense.add')} onPress={() => router.push('/add-expense')} />
+        </View>
+        {d.byCategory.length ? (
+          <View className="mt-3 flex-row flex-wrap gap-2">
+            {d.byCategory.map((c) => (
+              <Pill key={c.category} tone="ink" caps={false} label={`${t(`expense.categories.${c.category}`)} · ${formatINR(c.amountPaise)}`} />
+            ))}
+          </View>
+        ) : null}
+      </Card>
+      {decide.error ? <ErrorBanner message={errorMessage(t, decide.error)} /> : null}
+      {d.items.length === 0 ? (
+        <EmptyState icon={ReceiptText} tone="ink" title={t('expense.empty')} />
+      ) : (
+        <ListGroup>
+          {d.items.map((e, i) => (
+            <View key={e.id} className={`px-4 py-3.5 ${i === d.items.length - 1 ? '' : 'border-b border-line'}`}>
+              <View className="flex-row items-center">
+                <View className="flex-1">
+                  <T w="semibold" className={`text-[15px] ${e.reversed || e.status === 'REJECTED' ? 'text-ink-faint line-through' : ''}`}>
+                    {t(`expense.categories.${e.category}`)}
+                    {e.note ? ` · ${e.note}` : ''}
+                  </T>
+                  <T className="text-[13px] text-ink-muted">
+                    {formatDisplayDate(e.spentOn)} · {t(`pay.methods.${e.method}`)}
+                    {e.createdByName ? ` · ${t('moneyTab.by', { name: e.createdByName })}` : ''}
+                  </T>
+                </View>
+                <View className="items-end">
+                  <Num w="semibold" className="text-[15px]">
+                    {formatINR(e.amountPaise)}
+                  </Num>
+                  {e.status !== 'APPROVED' ? (
+                    <View className="mt-1">
+                      <Pill tone={e.status === 'REJECTED' ? 'vacant' : 'notice'} caps={false} label={e.status === 'REJECTED' ? t('expense.rejected') : t('expense.needsApproval')} />
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+              {isOwner && e.status === 'NEEDS_APPROVAL' ? (
+                <View className="mt-3 flex-row gap-2">
+                  <View className="flex-1">
+                    <Button size="md" variant="secondary" icon={X} title={t('expense.reject')} onPress={() => decide.mutate({ id: e.id, approve: false })} />
+                  </View>
+                  <View className="flex-1">
+                    <Button size="md" variant="brand" icon={Check} title={t('expense.approve')} onPress={() => decide.mutate({ id: e.id, approve: true })} />
+                  </View>
+                </View>
+              ) : null}
+            </View>
+          ))}
+        </ListGroup>
+      )}
+    </>
+  );
+}
+
 /** Money tab: dues list (FR-9.2) with reminders (FR-10.1, 10.2) and this month's payments (FR-9.3). */
 export default function Money() {
   const { t } = useTranslation();
   const isOwner = useIsOwner();
-  const [tab, setTab] = useState<'dues' | 'payments'>('dues');
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<'dues' | 'payments' | 'expenses'>('dues');
+  useEffect(() => {
+    if (params.tab === 'expenses' || params.tab === 'payments' || params.tab === 'dues') setTab(params.tab);
+  }, [params.tab]);
   const { property, properties, isAll } = useSelectedProperty(true);
   const propertyId = isAll ? null : property?.id;
   const dues = useDues(propertyId);
@@ -123,11 +210,14 @@ export default function Money() {
         options={[
           { value: 'dues' as const, label: t('moneyTab.dues') },
           { value: 'payments' as const, label: t('moneyTab.payments') },
+          { value: 'expenses' as const, label: t('moneyTab.expenses') },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {query.isLoading ? (
+      {tab === 'expenses' ? (
+        <Expenses propertyId={propertyId} isOwner={isOwner} />
+      ) : query.isLoading ? (
         <Loading />
       ) : query.error ? (
         <ErrorBanner message={errorMessage(t, query.error)} onRetry={() => query.refetch()} retryLabel={t('common.retry')} />
