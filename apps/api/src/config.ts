@@ -19,6 +19,8 @@ const schema = z.object({
   PUBLIC_BASE_URL: z.string().url().default('http://localhost:3000'),
   /** 32-byte key, base64, for AES-256-GCM ID number encryption (FSD §9). */
   ID_ENCRYPTION_KEY: z.string().optional(),
+  /** Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` to the daily job. */
+  CRON_SECRET: z.string().min(16).optional(),
 });
 
 export type AppConfig = z.infer<typeof schema>;

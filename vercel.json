@@ -4,7 +4,9 @@
   "installCommand": "npm install --include=dev --no-audit --no-fund",
   "buildCommand": "npm run vercel-build",
   "outputDirectory": "public",
-  "regions": ["bom1"],
+  "regions": [
+    "bom1"
+  ],
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
@@ -12,8 +14,27 @@
     }
   },
   "rewrites": [
-    { "source": "/v1/(.*)", "destination": "/api" },
-    { "source": "/health", "destination": "/api" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/v1/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/health",
+      "destination": "/api"
+    },
+    {
+      "source": "/r/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/v1/jobs/daily",
+      "schedule": "30 0 * * *"
+    }
   ]
 }

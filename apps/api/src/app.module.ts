@@ -11,6 +11,7 @@ import { OrgModule } from './org/org.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PropertiesModule } from './properties/properties.module';
 import { TenantsModule } from './tenants/tenants.module';
+import { MoneyModule } from './money/money.module';
 
 @Global()
 @Module({
@@ -33,6 +34,7 @@ class ConfigModule {}
     OrgModule,
     PropertiesModule,
     TenantsModule,
+    MoneyModule,
   ],
   controllers: [HealthController],
   providers: [

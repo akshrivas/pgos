@@ -12,3 +12,4 @@ export * from './permissions';
 export * from './errors';
 export * from './schemas';
 export * from './tenants';
+export * from './payments';

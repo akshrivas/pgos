@@ -34,6 +34,7 @@ export const ERROR_CODES = [
   'IDEMPOTENCY_KEY_REUSED',
   'DATE_INVALID',
   'ROOM_BILLING_MISMATCH',
+  'CRON_UNAUTHORIZED',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
