@@ -24,7 +24,12 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <PersistQueryClientProvider client={queryClient} persistOptions={{ persister: queryPersister, maxAge: 7 * 24 * 60 * 60 * 1000 }}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{ persister: queryPersister, maxAge: 7 * 24 * 60 * 60 * 1000 }}
+        // Show the saved cache at once (FSD §9: Today from cache), then refresh it from the server.
+        onSuccess={() => void queryClient.invalidateQueries()}
+      >
         <StatusBar style="dark" />
         {!ready ? (
           <View className="flex-1 items-center justify-center bg-canvas">

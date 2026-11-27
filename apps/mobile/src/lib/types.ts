@@ -87,3 +87,81 @@ export interface Invite {
   expiresAt: string;
   whatsappUrl?: string;
 }
+
+export type TenantStatus = 'ACTIVE' | 'NOTICE' | 'PAST' | 'NEW';
+
+export interface TenantRow {
+  id: string;
+  name: string;
+  phone: string;
+  status: TenantStatus;
+  stayId: string | null;
+  propertyName: string | null;
+  roomNumber: string | null;
+  bedLabel: string | null;
+  rentPaise: number | null;
+  balancePaise: number | null;
+  expectedCheckoutDate: string | null;
+}
+
+export interface Tenant {
+  id: string;
+  name: string;
+  phone: string;
+  altPhone: string | null;
+  occupation: string | null;
+  homeAddress: string | null;
+  emergencyName: string | null;
+  emergencyPhone: string | null;
+  notes: string | null;
+  idType: string | null;
+  idMasked: string | null;
+  hasIdDetails: boolean;
+}
+
+export interface Stay {
+  id: string;
+  status: 'ACTIVE' | 'NOTICE' | 'CLOSED';
+  property: { id: string; name: string };
+  checkInDate: string;
+  noticeDate: string | null;
+  expectedCheckoutDate: string | null;
+  checkOutDate: string | null;
+  depositAgreedPaise: number;
+  rentPaise: number | null;
+  room: { id: string; number: string; billingMode: 'BED' | 'ROOM' } | null;
+  bed: { id: string; label: string } | null;
+  allocations: { id: string; roomNumber: string; bedLabel: string | null; rentPaise: number; startDate: string; endDate: string | null }[];
+}
+
+export interface LedgerEntry {
+  type: 'CHARGE' | 'PAYMENT';
+  id: string;
+  kind: string;
+  date: string;
+  periodStart?: string | null;
+  periodEnd?: string | null;
+  amountPaise: number;
+  note?: string | null;
+  reversesId: string | null;
+  status?: 'PAID' | 'PARTIAL' | 'DUE' | 'OVERDUE' | null;
+  method?: string;
+  receiptNo?: string | null;
+}
+
+export interface TenantProfile {
+  tenant: Tenant;
+  status: TenantStatus;
+  currentStay:
+    | (Stay & {
+        balancePaise: number;
+        duesPaise: number;
+        creditPaise: number;
+        overduePaise: number;
+        depositHeldPaise: number;
+        lastReminderAt: string | null;
+        ledger: LedgerEntry[];
+      })
+    | null;
+  history: Stay[];
+}

@@ -1,8 +1,9 @@
 import { formatINR, type BedOccupancy } from '@pgos/shared';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
 import type { GridRoom } from '../lib/types';
-import { Card, colors, Num, Pill, T, type PillTone } from '../ui';
+import { Card, colors, Num, Pill, T, tap, type PillTone } from '../ui';
 
 const TONE: Record<BedOccupancy, PillTone> = { OCCUPIED: 'occupied', VACANT: 'vacant', NOTICE: 'notice', BLOCKED: 'blocked' };
 const DOT: Record<BedOccupancy, string> = {
@@ -19,7 +20,8 @@ const BG: Record<BedOccupancy, string> = {
 };
 
 /** FR-2.5: compact bed chips with a status dot and a text label (colour is never the only signal). */
-export function RoomCard({ room }: { room: GridRoom }) {
+/** Tap an occupied bed for the tenant profile, a vacant one to check someone in. */
+export function RoomCard({ room, propertyId }: { room: GridRoom; propertyId?: string }) {
   const { t } = useTranslation();
   const filled = room.beds.filter((b) => b.occupancy === 'OCCUPIED' || b.occupancy === 'NOTICE').length;
   const rent = room.billingMode === 'ROOM' ? room.roomRentPaise : room.beds[0]?.bedRentPaise;
@@ -47,12 +49,18 @@ export function RoomCard({ room }: { room: GridRoom }) {
       </View>
       <View className="flex-row flex-wrap gap-2">
         {room.beds.map((bed) => (
-          <View
+          <Pressable
             key={bed.id}
-            accessible
+            accessibilityRole="button"
+            disabled={bed.occupancy === 'BLOCKED' || (room.billingMode === 'ROOM' && !bed.stay && room.beds.some((b) => b.stay))}
+            onPress={() => {
+              tap();
+              if (bed.stay) router.push({ pathname: '/tenant/[id]', params: { id: bed.stay.tenantId } });
+              else router.push({ pathname: '/check-in', params: { roomId: room.id, bedId: room.billingMode === 'ROOM' ? '' : bed.id, propertyId: propertyId ?? '' } });
+            }}
             accessibilityLabel={`${room.number}-${bed.label} ${t(`bed.${bed.occupancy}`)}${bed.stay ? ` ${bed.stay.tenantName}` : ''}`}
             style={{ backgroundColor: BG[bed.occupancy], borderColor: bed.occupancy === 'VACANT' ? colors.line.DEFAULT : 'transparent' }}
-            className="min-w-[30%] flex-1 rounded-xl border px-3 py-2.5"
+            className="min-w-[30%] flex-1 rounded-xl border px-3 py-2.5 active:opacity-70"
           >
             <View className="flex-row items-center justify-between">
               <T w="bold" className="text-[15px]">
@@ -71,7 +79,7 @@ export function RoomCard({ room }: { room: GridRoom }) {
                 </T>
               </View>
             )}
-          </View>
+          </Pressable>
         ))}
       </View>
     </Card>

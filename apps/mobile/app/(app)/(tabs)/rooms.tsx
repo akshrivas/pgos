@@ -61,7 +61,7 @@ export default function Rooms() {
           ) : null}
           <View>
             {shown.map((room) => (
-              <RoomCard key={room.id} room={room} />
+              <RoomCard key={room.id} room={room} propertyId={property?.id} />
             ))}
           </View>
         </>

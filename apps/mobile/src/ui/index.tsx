@@ -595,3 +595,23 @@ export function Stat({ label, value, tone = 'default', light = false }: { label:
     </View>
   );
 }
+
+/** Checkbox row (e.g. ID consent, FR-3.2). */
+export function Checkbox({ checked, onChange, label, error }: { checked: boolean; onChange: (v: boolean) => void; label: string; error?: string }) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      onPress={() => {
+        tap();
+        onChange(!checked);
+      }}
+      className="mb-4 flex-row items-start"
+    >
+      <View className={`mr-3 mt-0.5 h-6 w-6 items-center justify-center rounded-md border-2 ${checked ? 'border-ink bg-ink' : error ? 'border-blocked' : 'border-line-strong bg-surface'}`}>
+        {checked ? <T w="bold" className="text-xs text-white">✓</T> : null}
+      </View>
+      <T className={`flex-1 text-[13px] leading-5 ${error ? 'text-blocked' : 'text-ink-soft'}`}>{label}</T>
+    </Pressable>
+  );
+}

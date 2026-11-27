@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import type { Invite, Member, Property, RoomGrid } from '../lib/types';
+import type { Invite, Member, Property, RoomGrid, TenantProfile, TenantRow } from '../lib/types';
 import { useAuth } from '../state/auth';
 import { useUi } from '../state/ui';
 
@@ -44,4 +44,31 @@ export function useMembers(enabled: boolean) {
 export function useInvites(enabled: boolean) {
   const orgId = useAuth((s) => s.currentOrgId);
   return useQuery({ queryKey: keys.invites(orgId), queryFn: () => api<Invite[]>('/org/invites'), enabled: enabled && !!orgId });
+}
+
+export const tenantKeys = {
+  all: (orgId: string | null) => ['org', orgId, 'tenants'] as const,
+  list: (orgId: string | null, q: string, status: string) => ['org', orgId, 'tenants', 'list', q, status] as const,
+  one: (orgId: string | null, id: string) => ['org', orgId, 'tenants', 'one', id] as const,
+};
+
+export function useTenants(q: string, status: string) {
+  const orgId = useAuth((s) => s.currentOrgId);
+  const params = new URLSearchParams({ status });
+  if (q.trim()) params.set('q', q.trim());
+  return useQuery({
+    queryKey: tenantKeys.list(orgId, q.trim(), status),
+    queryFn: () => api<TenantRow[]>(`/tenants?${params.toString()}`),
+    enabled: !!orgId,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useTenant(id: string | undefined) {
+  const orgId = useAuth((s) => s.currentOrgId);
+  return useQuery({
+    queryKey: tenantKeys.one(orgId, id ?? ''),
+    queryFn: () => api<TenantProfile>(`/tenants/${id}`),
+    enabled: !!orgId && !!id,
+  });
 }

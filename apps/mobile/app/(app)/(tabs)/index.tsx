@@ -112,7 +112,7 @@ export default function Today() {
       <Section title={t('today.quickActions')}>
         <View className="flex-row gap-2.5">
           <QuickAction icon={IndianRupee} tone="brand" label={t('collect.button')} onPress={() => router.push('/collect')} />
-          <QuickAction icon={UserPlus} tone="info" label={t('today.addTenant')} onPress={soon} />
+          <QuickAction icon={UserPlus} tone="info" label={t('today.addTenant')} onPress={() => router.push('/tenant-new')} />
           <QuickAction icon={Share2} tone="notice" label={t('today.shareBeds')} onPress={() => (shareUrl ? Linking.openURL(shareUrl) : soon())} />
           <QuickAction icon={Receipt} tone="ink" label={t('today.addExpense')} onPress={soon} />
         </View>
@@ -151,7 +151,7 @@ export default function Today() {
               {occ!.blockedBeds ? <Pill tone="blocked" dot label={`${occ!.blockedBeds} ${t('bed.BLOCKED')}`} /> : null}
             </View>
             {grid.data.rooms.slice(0, 3).map((room) => (
-              <RoomCard key={room.id} room={room} />
+              <RoomCard key={room.id} room={room} propertyId={property?.id} />
             ))}
           </>
         ) : (

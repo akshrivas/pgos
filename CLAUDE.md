@@ -34,8 +34,10 @@ Turborepo + npm workspaces.
 - **Errors** leave the API as `{ code, message, details }` (`ApiError`); the app translates
   by code (`errors.<CODE>` in i18n). Add new codes to `packages/shared/src/errors.ts`.
 - **Every UI string** goes in both `apps/mobile/src/i18n/en.ts` and `hi.ts` (a test checks).
-- Money/stay POSTs will require an `Idempotency-Key` (table `idempotency_keys` exists;
-  interceptor still to build in week 4).
+- Money/stay POSTs require an `Idempotency-Key`: take `@Idempotency()` in the controller and
+  wrap the work in `runIdempotent(tx, orgId, idem, fn)` inside the same `withOrg` transaction.
+- Tenant ID numbers are encrypted with `IdCryptoService` (AES-256-GCM, `ID_ENCRYPTION_KEY`);
+  APIs return only `idMasked`; the full number is Owner-only via `/tenants/:id/id-number`.
 
 ## Commands
 
@@ -65,3 +67,15 @@ Hand-written SQL (RLS, triggers, partial indexes) lives in migrations, not the s
   re-created.
 - Bulk ROOM-billing rooms still get beds (for the grid) with `bed_rent_paise = 0`.
 - MMKV and the dev client mean the app runs in a development build, not Expo Go.
+- Back-dated check-in of an existing tenant (first period already over) bills from the period
+  containing today, at full rent (`planCheckInCharge`), so activation does not re-bill past months.
+- Bed transfer within an already-charged period: the rent difference for the remaining days is an
+  EXTRA charge (dearer bed) or a partial reversal of the RENT charge (cheaper bed). Transfers are
+  same-property and not future-dated; a same-day transfer replaces the allocation.
+- Rent change ends the current allocation the day before the effective date; existing charges are
+  not touched.
+- Tenants are org-wide records. Managers see tenants whose latest stay is in their properties, plus
+  tenants never checked in.
+- Hindi is translated but hidden (`HINDI_ENABLED = false` in `apps/mobile/src/i18n`); UI is English.
+- Public demo: `SMS_PROVIDER=demo` + `DEMO_MODE=true` returns the OTP to the app. Never with real data.
+- ID photos (FR-3.2) are not built yet: needs an S3-compatible bucket with signed URLs.
