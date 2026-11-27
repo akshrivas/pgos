@@ -13,3 +13,4 @@ export * from './errors';
 export * from './schemas';
 export * from './tenants';
 export * from './payments';
+export * from './operations';

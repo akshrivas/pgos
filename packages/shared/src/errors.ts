@@ -35,6 +35,9 @@ export const ERROR_CODES = [
   'DATE_INVALID',
   'ROOM_BILLING_MISMATCH',
   'CRON_UNAUTHORIZED',
+  'MONTH_INVALID',
+  'EXPENSE_NOT_PENDING',
+  'TOKEN_INVALID',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

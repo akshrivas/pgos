@@ -134,3 +134,13 @@ describe('schemas and settings', () => {
     expect(() => resolvePropertySettings({ graceDays: 16 })).toThrow();
   });
 });
+
+describe('reports helpers', () => {
+  it('month ranges and shifts', async () => {
+    const { monthRange, shiftMonth } = await import('../src');
+    expect(monthRange('2026-02')).toEqual({ start: '2026-02-01', end: '2026-02-28' });
+    expect(monthRange('2028-02').end).toBe('2028-02-29');
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+  });
+});

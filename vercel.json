@@ -10,7 +10,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "includeFiles": "{apps/api/dist/**,node_modules/.prisma/client/**,packages/shared/dist/**}"
+      "includeFiles": "{apps/api/dist/**,apps/api/assets/**,node_modules/.prisma/client/**,packages/shared/dist/**}"
     }
   },
   "rewrites": [
@@ -35,6 +35,10 @@
     {
       "path": "/v1/jobs/daily",
       "schedule": "30 0 * * *"
+    },
+    {
+      "path": "/v1/jobs/night",
+      "schedule": "30 15 * * *"
     }
   ]
 }
