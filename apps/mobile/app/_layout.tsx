@@ -1,5 +1,6 @@
 import '../global.css';
 import '../src/i18n';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -8,26 +9,29 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { queryClient, queryPersister } from '../src/lib/query';
 import { useAuth } from '../src/state/auth';
-import { Loading } from '../src/ui';
+import { Brand } from '../src/features/Brand';
 
 export default function RootLayout() {
   const status = useAuth((s) => s.status);
   const boot = useAuth((s) => s.boot);
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
 
   useEffect(() => {
     void boot();
   }, [boot]);
 
+  const ready = status !== 'booting' && (fontsLoaded || !!fontError);
+
   return (
     <SafeAreaProvider>
       <PersistQueryClientProvider client={queryClient} persistOptions={{ persister: queryPersister, maxAge: 7 * 24 * 60 * 60 * 1000 }}>
         <StatusBar style="dark" />
-        {status === 'booting' ? (
-          <View className="flex-1 justify-center bg-surface-subtle">
-            <Loading />
+        {!ready ? (
+          <View className="flex-1 items-center justify-center bg-canvas">
+            <Brand size={64} />
           </View>
         ) : (
-          <Stack screenOptions={{ headerShown: false }}>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F5F6F8' } }}>
             <Stack.Protected guard={status === 'signedIn'}>
               <Stack.Screen name="(app)" />
             </Stack.Protected>

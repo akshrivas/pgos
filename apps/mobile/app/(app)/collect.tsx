@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { IndianRupee } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, Screen } from '../../src/ui';
 
@@ -10,9 +11,9 @@ import { EmptyState, Screen } from '../../src/ui';
 export default function Collect() {
   const { t } = useTranslation();
   return (
-    <Screen>
+    <Screen edges={[]}>
       <EmptyState
-        icon="cash-outline"
+        icon={IndianRupee}
         title={t('collect.noTenants')}
         hint={t('collect.noTenantsHint')}
         action={t('common.back')}

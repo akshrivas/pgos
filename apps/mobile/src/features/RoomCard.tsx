@@ -1,34 +1,49 @@
 import { formatINR, type BedOccupancy } from '@pgos/shared';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { GridRoom } from '../lib/types';
+import { Card, colors, Num, Pill, T, type PillTone } from '../ui';
 
-const BOX: Record<BedOccupancy, string> = {
-  OCCUPIED: 'border-occupied bg-occupied-bg',
-  VACANT: 'border-surface-line bg-vacant-bg',
-  NOTICE: 'border-notice bg-notice-bg',
-  BLOCKED: 'border-blocked bg-blocked-bg',
+const TONE: Record<BedOccupancy, PillTone> = { OCCUPIED: 'occupied', VACANT: 'vacant', NOTICE: 'notice', BLOCKED: 'blocked' };
+const DOT: Record<BedOccupancy, string> = {
+  OCCUPIED: colors.occupied.DEFAULT,
+  VACANT: colors.line.strong,
+  NOTICE: colors.notice.DEFAULT,
+  BLOCKED: colors.blocked.DEFAULT,
 };
-const TEXT: Record<BedOccupancy, string> = {
-  OCCUPIED: 'text-occupied',
-  VACANT: 'text-vacant',
-  NOTICE: 'text-notice',
-  BLOCKED: 'text-blocked',
+const BG: Record<BedOccupancy, string> = {
+  OCCUPIED: colors.occupied.bg,
+  VACANT: colors.surface.DEFAULT,
+  NOTICE: colors.notice.bg,
+  BLOCKED: colors.blocked.bg,
 };
 
-/** FR-2.5: bed boxes coloured by status, always with a text label (colour is never the only signal). */
+/** FR-2.5: compact bed chips with a status dot and a text label (colour is never the only signal). */
 export function RoomCard({ room }: { room: GridRoom }) {
   const { t } = useTranslation();
-  const occupied = room.beds.filter((b) => b.occupancy === 'OCCUPIED' || b.occupancy === 'NOTICE').length;
+  const filled = room.beds.filter((b) => b.occupancy === 'OCCUPIED' || b.occupancy === 'NOTICE').length;
   const rent = room.billingMode === 'ROOM' ? room.roomRentPaise : room.beds[0]?.bedRentPaise;
+  const full = filled === room.beds.length;
   return (
-    <View className="mb-3 rounded-2xl border border-surface-line bg-surface p-3">
-      <View className="mb-2 flex-row items-center justify-between">
-        <Text className="text-lg font-semibold text-ink">{t('rooms.roomN', { number: room.number })}</Text>
-        <Text className="text-sm text-ink-muted">
-          {room.floorLabel ? `${room.floorLabel} · ` : ''}
-          {rent != null ? `${formatINR(rent)}${room.billingMode === 'BED' ? t('rooms.perBed') : ''}` : ''}
-        </Text>
+    <Card className="mb-3">
+      <View className="mb-3 flex-row items-center justify-between">
+        <View className="flex-row items-center">
+          <Num className="text-xl">{room.number}</Num>
+          {room.floorLabel ? (
+            <View className="ml-2">
+              <Pill caps={false} label={t('rooms.floorN', { floor: room.floorLabel })} />
+            </View>
+          ) : null}
+        </View>
+        <View className="items-end">
+          {rent != null ? (
+            <Num w="semibold" className="text-[15px]">
+              {formatINR(rent)}
+              <T className="text-xs text-ink-muted">{room.billingMode === 'BED' ? t('rooms.perBed') : ''}</T>
+            </Num>
+          ) : null}
+          <T className={`text-xs ${full ? 'text-occupied' : 'text-ink-muted'}`}>{t('rooms.bedsSummary', { occupied: filled, total: room.beds.length })}</T>
+        </View>
       </View>
       <View className="flex-row flex-wrap gap-2">
         {room.beds.map((bed) => (
@@ -36,19 +51,29 @@ export function RoomCard({ room }: { room: GridRoom }) {
             key={bed.id}
             accessible
             accessibilityLabel={`${room.number}-${bed.label} ${t(`bed.${bed.occupancy}`)}${bed.stay ? ` ${bed.stay.tenantName}` : ''}`}
-            className={`min-h-16 w-[30%] min-w-20 rounded-xl border p-2 ${BOX[bed.occupancy]}`}
+            style={{ backgroundColor: BG[bed.occupancy], borderColor: bed.occupancy === 'VACANT' ? colors.line.DEFAULT : 'transparent' }}
+            className="min-w-[30%] flex-1 rounded-xl border px-3 py-2.5"
           >
-            <Text className="font-bold text-ink">{bed.label}</Text>
-            <Text className={`text-xs font-semibold ${TEXT[bed.occupancy]}`}>{t(`bed.${bed.occupancy}`)}</Text>
+            <View className="flex-row items-center justify-between">
+              <T w="bold" className="text-[15px]">
+                {bed.label}
+              </T>
+              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: DOT[bed.occupancy] }} />
+            </View>
             {bed.stay ? (
-              <Text numberOfLines={1} className="text-xs text-ink-muted">
+              <T w="medium" numberOfLines={1} className="mt-1 text-xs text-ink-soft">
                 {bed.stay.tenantName}
-              </Text>
-            ) : null}
+              </T>
+            ) : (
+              <View className="mt-1">
+                <T w="medium" className="text-xs" style={{ color: colors[TONE[bed.occupancy]].DEFAULT }}>
+                  {t(`bed.${bed.occupancy}`)}
+                </T>
+              </View>
+            )}
           </View>
         ))}
       </View>
-      <Text className="mt-2 text-xs text-ink-muted">{t('rooms.bedsSummary', { occupied, total: room.beds.length })}</Text>
-    </View>
+    </Card>
   );
 }

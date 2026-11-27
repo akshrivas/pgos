@@ -79,7 +79,8 @@ export function RoomRangeForm({
         value={value.rent}
         onChangeText={(v) => set('rent', v)}
         keyboardType="number-pad"
-        placeholder="7000"
+        placeholder="7,000"
+        prefix="₹"
         error={translateError(errors.rent)}
       />
       <Field label={t('rooms.floor')} value={value.floorLabel} onChangeText={(v) => set('floorLabel', v)} placeholder="1st" />

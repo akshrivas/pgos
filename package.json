@@ -25,6 +25,8 @@
   },
   "overrides": {
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "expo-font": "~14.0.12",
+    "@expo/vector-icons": "~15.0.3"
   }
 }

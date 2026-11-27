@@ -1,12 +1,14 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { Building2, History, LogOut, MessageSquareText, SlidersHorizontal, UsersRound } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import type { Language } from '@pgos/shared';
+import { HINDI_ENABLED } from '../../../src/i18n';
 import { api } from '../../../src/lib/api';
 import type { UserInfo } from '../../../src/lib/types';
 import { useAuth, useMembership } from '../../../src/state/auth';
-import { Card, Choice, Row, Screen, Subtitle, Title } from '../../../src/ui';
+import { Avatar, Card, Choice, Header, ListGroup, ListItem, Pill, Screen, T } from '../../../src/ui';
 
 /** FSD §7 More tab. Managers do not see Properties, Rent settings or Team. */
 export default function More() {
@@ -24,33 +26,51 @@ export default function More() {
   });
 
   return (
-    <Screen padded={false}>
-      <View className="px-4">
-        <Title>{t('more.title')}</Title>
-        <Card>
-          <Text className="text-lg font-semibold text-ink">{user?.name}</Text>
-          <Text className="text-sm text-ink-muted">{user?.phone}</Text>
+    <Screen>
+      <Header title={t('more.title')} />
+      <Card className="mb-6 flex-row items-center">
+        <Avatar name={user?.name ?? ''} size={56} />
+        <View className="ml-4 flex-1">
+          <T w="semibold" className="text-lg">
+            {user?.name}
+          </T>
+          <T className="mt-0.5 text-sm text-ink-muted">{user?.phone}</T>
           {membership ? (
-            <Text className="mt-1 text-sm text-ink-muted">
-              {membership.orgName} · {t(`more.role.${membership.role}`)}
-            </Text>
+            <View className="mt-2 flex-row items-center gap-2">
+              <Pill tone="brand" label={t(`more.role.${membership.role}`)} />
+              <T w="medium" numberOfLines={1} className="flex-1 text-[13px] text-ink-soft">
+                {membership.orgName}
+              </T>
+            </View>
           ) : null}
-        </Card>
-      </View>
+        </View>
+      </Card>
 
       {isOwner ? (
         <>
-          <Row icon="business-outline" title={t('more.properties')} onPress={soon} />
-          <Row icon="people-circle-outline" title={t('more.team')} onPress={() => router.push('/team')} />
-          <Row icon="options-outline" title={t('more.rentSettings')} onPress={soon} />
-          <Row icon="chatbubbles-outline" title={t('more.templates')} onPress={soon} />
+          <T w="semibold" className="mb-2 ml-1 text-xs uppercase text-ink-muted" style={{ letterSpacing: 0.8 }}>
+            {t('more.business')}
+          </T>
+          <ListGroup>
+            <ListItem icon={Building2} tone="brand" title={t('more.properties')} onPress={soon} />
+            <ListItem icon={UsersRound} tone="info" title={t('more.team')} onPress={() => router.push('/team')} />
+            <ListItem icon={SlidersHorizontal} tone="notice" title={t('more.rentSettings')} onPress={soon} />
+            <ListItem icon={MessageSquareText} tone="ink" title={t('more.templates')} onPress={soon} last />
+          </ListGroup>
         </>
       ) : null}
-      <Row icon="time-outline" title={t('more.activity')} onPress={soon} />
 
-      <View className="px-4">
-        <Subtitle>{t('more.language')}</Subtitle>
+      <T w="semibold" className="mb-2 ml-1 text-xs uppercase text-ink-muted" style={{ letterSpacing: 0.8 }}>
+        {t('more.account')}
+      </T>
+      <ListGroup>
+        <ListItem icon={History} tone="ink" title={t('more.activity')} onPress={soon} />
+        <ListItem icon={LogOut} title={t('more.logout')} destructive onPress={() => void logout()} last />
+      </ListGroup>
+
+      {HINDI_ENABLED ? (
         <Choice
+          label={t('more.language')}
           options={[
             { value: 'hi' as const, label: 'हिंदी' },
             { value: 'en' as const, label: 'English' },
@@ -58,8 +78,8 @@ export default function More() {
           value={user?.language ?? 'hi'}
           onChange={(lang) => changeLanguage.mutate(lang)}
         />
-      </View>
-      <Row icon="log-out-outline" title={t('more.logout')} onPress={() => void logout()} right={null} />
+      ) : null}
+      <T className="mt-2 text-center text-xs text-ink-faint">{t('more.version')}</T>
     </Screen>
   );
 }

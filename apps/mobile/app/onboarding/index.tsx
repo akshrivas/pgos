@@ -1,15 +1,16 @@
 import { GENDER_TYPES, upiIdSchema, type GenderType, type Language, type RoomBulkCreateInput } from '@pgos/shared';
 import { useMutation } from '@tanstack/react-query';
+import { ArrowLeft, Check, Plus, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { emptyRange, RoomRangeForm, toBulkInput, type RoomRangeDraft } from '../../src/features/RoomRangeForm';
-import { setLanguage } from '../../src/i18n';
+import { HINDI_ENABLED, setLanguage } from '../../src/i18n';
 import { api } from '../../src/lib/api';
 import { useDraft } from '../../src/lib/draft';
 import { errorMessage, fieldError } from '../../src/lib/errors';
 import { useAuth } from '../../src/state/auth';
-import { Button, Card, Choice, ErrorBanner, Field, Muted, Screen, Title } from '../../src/ui';
+import { Button, Card, Choice, colors, ErrorBanner, Field, IconButton, Screen, T } from '../../src/ui';
 
 interface Draft {
   step: 1 | 2 | 3;
@@ -22,6 +23,31 @@ interface Draft {
   genderType: GenderType;
   upiId: string;
   ranges: RoomRangeDraft[];
+}
+
+function Steps({ step }: { step: number }) {
+  return (
+    <View className="mb-8 flex-row gap-2">
+      {[1, 2, 3].map((s) => (
+        <View key={s} className={`h-1.5 flex-1 rounded-full ${s <= step ? 'bg-brand' : 'bg-line'}`} />
+      ))}
+    </View>
+  );
+}
+
+function Heading({ step, title, hint }: { step: number; title: string; hint: string }) {
+  const { t } = useTranslation();
+  return (
+    <View className="mb-6">
+      <T w="semibold" className="mb-2 text-xs uppercase text-brand" style={{ letterSpacing: 1 }}>
+        {t('onboarding.stepOf', { step, total: 3 })}
+      </T>
+      <T w="bold" className="text-[28px] leading-9" style={{ letterSpacing: -0.6 }}>
+        {title}
+      </T>
+      <T className="mt-1.5 text-[15px] leading-6 text-ink-muted">{hint}</T>
+    </View>
+  );
 }
 
 /** FR-1.2 / FR-1.3 setup wizard: about you → your PG → rooms. Reaches Today in minutes. */
@@ -51,7 +77,7 @@ export default function Onboarding() {
         method: 'POST',
         body: {
           name: draft.name.trim(),
-          language: draft.language,
+          language: HINDI_ENABLED ? draft.language : 'en',
           orgName: draft.orgName.trim(),
           property: {
             name: draft.propertyName.trim(),
@@ -91,42 +117,50 @@ export default function Onboarding() {
     if (results.every((r) => r.value)) submit.mutate(results.map((r) => r.value!));
   };
 
+  const back = draft.step > 1 ? () => set('step', (draft.step - 1) as 1 | 2) : null;
+
   return (
-    <Screen>
-      <Muted>{t('onboarding.stepOf', { step: draft.step, total: 3 })}</Muted>
+    <Screen edges={['top', 'bottom']}>
+      <View className="mb-6 mt-2 h-11">{back ? <IconButton icon={ArrowLeft} label={t('common.back')} onPress={back} /> : null}</View>
+      <Steps step={draft.step} />
+
       {draft.step === 1 ? (
         <>
-          <Title>{t('onboarding.aboutYou')}</Title>
-          <Field label={t('onboarding.yourName')} value={draft.name} onChangeText={(v) => set('name', v)} autoComplete="name" error={tr(errors.name)} />
-          <Choice
-            label={t('onboarding.language')}
-            options={[
-              { value: 'hi' as const, label: 'हिंदी' },
-              { value: 'en' as const, label: 'English' },
-            ]}
-            value={draft.language}
-            onChange={(lang) => {
-              set('language', lang);
-              setLanguage(lang);
-            }}
-          />
-          <Button title={t('common.continue')} onPress={next1} />
+          <Heading step={1} title={t('onboarding.aboutYou')} hint={t('onboarding.aboutYouHint')} />
+          <Field label={t('onboarding.yourName')} value={draft.name} onChangeText={(v) => set('name', v)} autoComplete="name" placeholder="Asha Sharma" error={tr(errors.name)} onSubmitEditing={next1} />
+          {HINDI_ENABLED ? (
+            <Choice
+              label={t('onboarding.language')}
+              options={[
+                { value: 'hi' as const, label: 'हिंदी' },
+                { value: 'en' as const, label: 'English' },
+              ]}
+              value={draft.language}
+              onChange={(lang) => {
+                set('language', lang);
+                setLanguage(lang);
+              }}
+            />
+          ) : null}
+          <View className="mt-2">
+            <Button title={t('common.continue')} onPress={next1} />
+          </View>
         </>
       ) : null}
 
       {draft.step === 2 ? (
         <>
-          <Title>{t('onboarding.business')}</Title>
+          <Heading step={2} title={t('onboarding.business')} hint={t('onboarding.businessHint')} />
           <Field label={t('onboarding.orgName')} placeholder={t('onboarding.orgNameHint')} value={draft.orgName} onChangeText={(v) => set('orgName', v)} error={tr(errors.orgName)} />
-          <Field label={t('onboarding.propertyName')} value={draft.propertyName} onChangeText={(v) => set('propertyName', v)} error={tr(errors.propertyName)} />
-          <Field label={t('onboarding.address')} value={draft.address} onChangeText={(v) => set('address', v)} />
-          <Field label={t('onboarding.city')} value={draft.city} onChangeText={(v) => set('city', v)} />
+          <Field label={t('onboarding.propertyName')} placeholder="Sai Shree PG" value={draft.propertyName} onChangeText={(v) => set('propertyName', v)} error={tr(errors.propertyName)} />
           <Choice
             label={t('onboarding.genderType')}
             options={GENDER_TYPES.map((g) => ({ value: g, label: t(`gender.${g}`) }))}
             value={draft.genderType}
             onChange={(v) => set('genderType', v)}
           />
+          <Field label={t('onboarding.address')} value={draft.address} onChangeText={(v) => set('address', v)} placeholder="12, MG Road" />
+          <Field label={t('onboarding.city')} value={draft.city} onChangeText={(v) => set('city', v)} placeholder="Pune" />
           <Field
             label={t('onboarding.upiId')}
             hint={t('onboarding.upiHint')}
@@ -136,34 +170,39 @@ export default function Onboarding() {
             placeholder="name@okaxis"
             error={tr(errors.upiId)}
           />
-          <Button title={t('common.continue')} onPress={next2} />
-          <Button variant="ghost" title={t('common.back')} onPress={() => set('step', 1)} />
+          <View className="mt-2">
+            <Button title={t('common.continue')} onPress={next2} />
+          </View>
         </>
       ) : null}
 
       {draft.step === 3 ? (
         <>
-          <Title>{t('onboarding.rooms')}</Title>
-          <Text className="mb-3 text-sm text-ink-muted">{t('onboarding.roomsHint')}</Text>
+          <Heading step={3} title={t('onboarding.roomsTitle')} hint={t('onboarding.roomsHint')} />
           {submit.error ? <ErrorBanner message={errorMessage(t, submit.error)} /> : null}
           {draft.ranges.map((range, i) => (
-            <Card key={i}>
+            <Card key={i} className="mb-3">
+              {draft.ranges.length > 1 ? (
+                <Pressable
+                  accessibilityLabel={t('common.remove')}
+                  onPress={() => set('ranges', draft.ranges.filter((_, j) => j !== i))}
+                  className="absolute right-3 top-3 z-10 h-9 w-9 items-center justify-center rounded-full bg-blocked-bg"
+                >
+                  <Trash2 size={16} color={colors.blocked.DEFAULT} />
+                </Pressable>
+              ) : null}
               <RoomRangeForm
                 value={range}
                 errors={rangeErrors[i]}
                 translateError={tr}
                 onChange={(r) => set('ranges', draft.ranges.map((x, j) => (j === i ? r : x)))}
               />
-              {draft.ranges.length > 1 ? (
-                <Button variant="danger" title={t('common.remove')} onPress={() => set('ranges', draft.ranges.filter((_, j) => j !== i))} />
-              ) : null}
             </Card>
           ))}
-          <Button variant="secondary" icon="add" title={t('onboarding.addRange')} onPress={() => set('ranges', [...draft.ranges, emptyRange()])} />
-          <View className="mt-4">
-            <Button title={t('onboarding.finish')} onPress={() => finish(true)} loading={submit.isPending} />
+          <Button variant="secondary" icon={Plus} title={t('onboarding.addRange')} onPress={() => set('ranges', [...draft.ranges, emptyRange()])} />
+          <View className="mt-6">
+            <Button variant="brand" icon={Check} title={t('onboarding.finish')} onPress={() => finish(true)} loading={submit.isPending} />
             <Button variant="ghost" title={t('onboarding.skipRooms')} onPress={() => finish(false)} disabled={submit.isPending} />
-            <Button variant="ghost" title={t('common.back')} onPress={() => set('step', 2)} />
           </View>
         </>
       ) : null}

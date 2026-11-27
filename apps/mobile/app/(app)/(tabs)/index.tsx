@@ -1,18 +1,43 @@
-import { formatINR } from '@pgos/shared';
+import { formatDisplayDate, formatINR, todayIST } from '@pgos/shared';
 import { router } from 'expo-router';
-import { Linking, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BedDouble, CheckCheck, IndianRupee, Receipt, Send, Share2, UserPlus, type LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+import { Alert, Linking, Pressable, View } from 'react-native';
 import { PropertySwitcher } from '../../../src/features/PropertySwitcher';
 import { useRoomGrid, useSelectedProperty } from '../../../src/features/queries';
 import { RoomCard } from '../../../src/features/RoomCard';
 import { vacancyShareUrl } from '../../../src/features/vacancy';
 import { errorMessage } from '../../../src/lib/errors';
 import { useAuth, useIsOwner } from '../../../src/state/auth';
-import { Button, Card, EmptyState, ErrorBanner, Loading, Muted, Screen, Stat, Subtitle, Title } from '../../../src/ui';
+import { Avatar, Card, colors, EmptyState, ErrorBanner, IconTile, Loading, Num, Pill, ProgressBar, Screen, Section, Stat, T, tap, type Tone } from '../../../src/ui';
+
+function greetingKey(now = new Date()): 'today.morning' | 'today.afternoon' | 'today.evening' {
+  const h = new Date(now.getTime() + 5.5 * 3600_000).getUTCHours(); // IST
+  return h < 12 ? 'today.morning' : h < 17 ? 'today.afternoon' : 'today.evening';
+}
+
+function QuickAction({ icon, label, tone, onPress }: { icon: LucideIcon; label: string; tone: Tone; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      className="flex-1 items-center rounded-2xl border border-line bg-surface px-1 py-3.5 active:bg-surface-sunken"
+    >
+      <IconTile icon={icon} tone={tone} size={40} />
+      <T w="medium" numberOfLines={2} className="mt-2 text-center text-xs leading-4 text-ink-soft">
+        {label}
+      </T>
+    </Pressable>
+  );
+}
 
 /**
- * FR-8 Today. Week 1 shows beds and occupancy (FR-8.3) from the room grid;
- * actions (FR-8.1) and money (FR-8.2) arrive with the money core (week 4–5).
+ * FR-8 Today. Beds and occupancy (FR-8.3) are live; money (FR-8.2) and the
+ * action list (FR-8.1) fill in once payments arrive (weeks 4–5).
  */
 export default function Today() {
   const { t, i18n } = useTranslation();
@@ -20,65 +45,125 @@ export default function Today() {
   const isOwner = useIsOwner();
   const { property, properties, isAll } = useSelectedProperty(true);
   const grid = useRoomGrid(isAll ? null : property?.id);
+  const soon = () => Alert.alert(t('common.comingSoon'));
 
+  const occ = grid.data?.occupancy;
+  const filled = occ ? occ.occupiedBeds + occ.noticeBeds : 0;
   const shareUrl = property && grid.data && user ? vacancyShareUrl(property, grid.data, user.phone, i18n.language === 'hi' ? 'hi' : 'en') : null;
+  const firstName = user?.name?.split(' ')[0] ?? '';
 
   return (
     <Screen>
-      <Title>{t('today.greeting', { name: user?.name ?? '' })}</Title>
+      <View className="mb-6 mt-3 flex-row items-center justify-between">
+        <View className="flex-1">
+          <T className="text-sm text-ink-muted">{formatDisplayDate(todayIST())}</T>
+          <T w="bold" className="mt-0.5 text-[26px]" style={{ letterSpacing: -0.6 }}>
+            {t(greetingKey())}, {firstName}
+          </T>
+        </View>
+        <Pressable onPress={() => router.push('/more')}>
+          <Avatar name={user?.name ?? ''} size={44} />
+        </Pressable>
+      </View>
+
       <PropertySwitcher properties={properties} selectedId={isAll ? null : property?.id ?? null} allowAll />
 
-      <Subtitle>{t('today.actions')}</Subtitle>
-      <Card>
-        <Muted>{t('today.noActions')}</Muted>
-      </Card>
-
-      <Subtitle>{t('today.money')}</Subtitle>
-      <Card>
-        <View className="flex-row flex-wrap">
-          <Stat label={t('today.billed')} value={formatINR(0)} />
-          <Stat label={t('today.collected')} value={formatINR(0)} tone="good" />
-          <Stat label={t('today.pending')} value={formatINR(0)} tone="warn" />
-          <Stat label={t('today.expenses')} value={formatINR(0)} />
-          {isOwner ? <Stat label={t('today.profit')} value={formatINR(0)} /> : null}
-          <Stat label={t('today.depositsHeld')} value={formatINR(0)} />
+      {/* Hero: money this month (FR-8.2) */}
+      <LinearGradient
+        colors={['#0B1220', '#0F2A24', colors.brand.deep]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ borderRadius: 24, padding: 20, marginBottom: 24 }}
+      >
+        <View className="flex-row items-center justify-between">
+          <T w="medium" className="text-[13px] text-white/60">
+            {t('today.collectedThisMonth')}
+          </T>
+          <View className="rounded-full bg-white/10 px-2.5 py-1">
+            <T w="semibold" className="text-[11px] text-white/80">
+              {property?.name ?? t('common.all')}
+            </T>
+          </View>
         </View>
-      </Card>
+        <Num className="mt-2 text-[40px] leading-[48px] text-white" style={{ letterSpacing: -1.5 }}>
+          {formatINR(0)}
+        </Num>
+        <View className="my-5 h-px bg-white/10" />
+        <View className="flex-row">
+          <Stat light label={t('today.pending')} value={formatINR(0)} />
+          <Stat light label={t('today.depositsHeld')} value={formatINR(0)} />
+          {isOwner ? <Stat light label={t('today.profit')} value={formatINR(0)} /> : null}
+        </View>
+        {occ ? (
+          <View className="mt-5">
+            <View className="mb-2 flex-row justify-between">
+              <T w="medium" className="text-xs text-white/60">
+                {t('today.occupancyLabel')}
+              </T>
+              <T w="semibold" className="text-xs text-white">
+                {t('today.bedsFilled', { filled, total: occ.activeBeds })}
+              </T>
+            </View>
+            <ProgressBar value={occ.occupancyPct} tone="light" height={6} />
+          </View>
+        ) : null}
+      </LinearGradient>
 
-      <Subtitle>{t('today.beds')}</Subtitle>
-      {isAll ? (
-        <Muted>{t('common.comingSoon')}</Muted>
-      ) : grid.isLoading ? (
-        <Loading />
-      ) : grid.error ? (
-        <ErrorBanner message={errorMessage(t, grid.error)} onRetry={() => grid.refetch()} retryLabel={t('common.retry')} />
-      ) : grid.data && grid.data.rooms.length > 0 ? (
-        <>
+      <Section title={t('today.quickActions')}>
+        <View className="flex-row gap-2.5">
+          <QuickAction icon={IndianRupee} tone="brand" label={t('collect.button')} onPress={() => router.push('/collect')} />
+          <QuickAction icon={UserPlus} tone="info" label={t('today.addTenant')} onPress={soon} />
+          <QuickAction icon={Share2} tone="notice" label={t('today.shareBeds')} onPress={() => (shareUrl ? Linking.openURL(shareUrl) : soon())} />
+          <QuickAction icon={Receipt} tone="ink" label={t('today.addExpense')} onPress={soon} />
+        </View>
+      </Section>
+
+      <Section title={t('today.actions')}>
+        <Card className="flex-row items-center">
+          <IconTile icon={CheckCheck} tone="brand" size={44} />
+          <View className="ml-3.5 flex-1">
+            <T w="semibold" className="text-[15px]">
+              {t('today.allClear')}
+            </T>
+            <T className="mt-0.5 text-[13px] leading-5 text-ink-muted">{t('today.allClearHint')}</T>
+          </View>
+          <Pressable hitSlop={10} onPress={soon} className="ml-2">
+            <Send size={18} color={colors.ink.faint} />
+          </Pressable>
+        </Card>
+      </Section>
+
+      <Section title={t('today.roomsPreview')} action={grid.data?.rooms.length ? t('common.viewAll') : undefined} onAction={() => router.push('/rooms')}>
+        {isAll ? (
           <Card>
-            <Text className="text-3xl font-bold text-ink">
-              {grid.data.occupancy.occupiedBeds + grid.data.occupancy.noticeBeds}
-              <Text className="text-lg font-normal text-ink-muted"> / {grid.data.occupancy.activeBeds}</Text>
-            </Text>
-            <Muted>{t('today.occupancy', { pct: grid.data.occupancy.occupancyPct })}</Muted>
-            {shareUrl ? (
-              <View className="mt-3">
-                <Button variant="secondary" icon="logo-whatsapp" title={t('today.shareVacant')} onPress={() => Linking.openURL(shareUrl)} />
-              </View>
-            ) : null}
+            <T className="text-sm text-ink-muted">{t('common.comingSoon')}</T>
           </Card>
-          {grid.data.rooms.slice(0, 4).map((room) => (
-            <RoomCard key={room.id} room={room} />
-          ))}
-        </>
-      ) : (
-        <EmptyState
-          icon="bed-outline"
-          title={t('rooms.empty')}
-          hint={t('today.setupRooms')}
-          action={isOwner ? t('rooms.emptyAction') : undefined}
-          onAction={() => router.push('/add-rooms')}
-        />
-      )}
+        ) : grid.isLoading ? (
+          <Loading />
+        ) : grid.error ? (
+          <ErrorBanner message={errorMessage(t, grid.error)} onRetry={() => grid.refetch()} retryLabel={t('common.retry')} />
+        ) : grid.data && grid.data.rooms.length > 0 ? (
+          <>
+            <View className="mb-3 flex-row gap-2">
+              <Pill tone="occupied" dot label={`${occ!.occupiedBeds} ${t('bed.OCCUPIED')}`} />
+              <Pill tone="vacant" dot label={`${occ!.vacantBeds} ${t('bed.VACANT')}`} />
+              {occ!.noticeBeds ? <Pill tone="notice" dot label={`${occ!.noticeBeds} ${t('bed.NOTICE')}`} /> : null}
+              {occ!.blockedBeds ? <Pill tone="blocked" dot label={`${occ!.blockedBeds} ${t('bed.BLOCKED')}`} /> : null}
+            </View>
+            {grid.data.rooms.slice(0, 3).map((room) => (
+              <RoomCard key={room.id} room={room} />
+            ))}
+          </>
+        ) : (
+          <EmptyState
+            icon={BedDouble}
+            title={t('rooms.empty')}
+            hint={t('today.setupRooms')}
+            action={isOwner ? t('rooms.emptyAction') : undefined}
+            onAction={() => router.push('/add-rooms')}
+          />
+        )}
+      </Section>
     </Screen>
   );
 }
