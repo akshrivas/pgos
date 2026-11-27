@@ -165,3 +165,51 @@ export interface TenantProfile {
     | null;
   history: Stay[];
 }
+
+export interface DueRow {
+  stayId: string;
+  stayStatus: 'ACTIVE' | 'NOTICE' | 'CLOSED';
+  tenantId: string;
+  tenantName: string;
+  phone: string;
+  propertyId: string;
+  propertyName: string;
+  roomNumber: string | null;
+  bedLabel: string | null;
+  duesPaise: number;
+  overduePaise: number;
+  creditPaise: number;
+  oldestDueDate: string | null;
+  daysOverdue: number;
+  lastReminderAt: string | null;
+}
+
+export interface PaymentRow {
+  id: string;
+  stayId: string;
+  amountPaise: number;
+  method: string;
+  purpose: 'DUES' | 'DEPOSIT';
+  reference: string | null;
+  receivedAt: string;
+  receivedOn: string;
+  receiptNo: string | null;
+  reversesPaymentId: string | null;
+  tenantId: string;
+  tenantName: string;
+  receivedByName: string | null;
+  reversed: boolean;
+}
+
+export interface PaymentCreated {
+  payment: PaymentRow;
+  receiptUrl: string;
+  balancePaise: number;
+  whatsapp: { text: string; url: string };
+}
+
+export interface DashboardToday {
+  month: { start: string; end: string };
+  money: { billedPaise: number; collectedPaise: number; pendingPaise: number; expensesPaise: number; profitPaise: number | null; depositsHeldPaise: number };
+  actions: { dues: { count: number; amountPaise: number; dueToday: number }; checkoutsIn7Days: number; noticesGiven: number; expensesAwaitingApproval: number };
+}

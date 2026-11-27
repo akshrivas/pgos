@@ -79,3 +79,16 @@ Hand-written SQL (RLS, triggers, partial indexes) lives in migrations, not the s
 - Hindi is translated but hidden (`HINDI_ENABLED = false` in `apps/mobile/src/i18n`); UI is English.
 - Public demo: `SMS_PROVIDER=demo` + `DEMO_MODE=true` returns the OTP to the app. Never with real data.
 - ID photos (FR-3.2) are not built yet: needs an S3-compatible bucket with signed URLs.
+- Jobs run on Vercel Cron, not pg-boss (serverless has no long-running worker): `GET /v1/jobs/daily`
+  at 00:30 UTC (06:00 IST) with `Authorization: Bearer $CRON_SECRET` runs rent.generate then
+  latefee.apply, one transaction per stay. `JobsService.runDaily(date)` takes a date for tests.
+- `payment_allocations` is a cache of the FIFO replay, rewritten by `syncAllocations` in the same
+  transaction as any charge/payment change. Never edit it directly.
+- Receipt numbers: `nextReceiptNo` (row-locked UPDATE on receipt_counters). A duplicate
+  Idempotency-Key never consumes a number.
+- Reversing a DEPOSIT payment writes a DEDUCTED deposit entry (the deposit ledger has no negative
+  COLLECTED). DEPOSIT_ADJUST payments are reversed with the settlement, not on their own.
+- A late-fee reversal made by the job carries note `latefee.replace`; any other LATE_FEE reversal
+  is an Owner waiver and the fee is never re-created.
+- Payments and expenses are not yet queued offline (FSD §3 Offline): a failed save shows an error
+  and a retry reuses the same Idempotency-Key.

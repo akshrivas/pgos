@@ -1,11 +1,11 @@
 import { formatDisplayDate, formatINR, todayIST } from '@pgos/shared';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BedDouble, CheckCheck, IndianRupee, Receipt, Send, Share2, UserPlus, type LucideIcon } from 'lucide-react-native';
+import { BedDouble, BellRing, CalendarClock, CheckCheck, ChevronRight, DoorOpen, IndianRupee, Receipt, Share2, UserPlus, type LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Pressable, View } from 'react-native';
 import { PropertySwitcher } from '../../../src/features/PropertySwitcher';
-import { useRoomGrid, useSelectedProperty } from '../../../src/features/queries';
+import { useDashboard, useRoomGrid, useSelectedProperty } from '../../../src/features/queries';
 import { RoomCard } from '../../../src/features/RoomCard';
 import { vacancyShareUrl } from '../../../src/features/vacancy';
 import { errorMessage } from '../../../src/lib/errors';
@@ -35,6 +35,30 @@ function QuickAction({ icon, label, tone, onPress }: { icon: LucideIcon; label: 
   );
 }
 
+function ActionRow({ icon, tone, title, cta, onPress }: { icon: LucideIcon; tone: Tone; title: string; cta?: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      className="min-h-[60px] flex-row items-center border-b border-line px-4 py-3 active:bg-surface-sunken"
+    >
+      <IconTile icon={icon} tone={tone} size={36} />
+      <T w="medium" className="ml-3 flex-1 text-[15px]">
+        {title}
+      </T>
+      {cta ? (
+        <T w="semibold" className="text-sm text-brand">
+          {cta}
+        </T>
+      ) : (
+        <ChevronRight size={18} color={colors.ink.faint} />
+      )}
+    </Pressable>
+  );
+}
+
 /**
  * FR-8 Today. Beds and occupancy (FR-8.3) are live; money (FR-8.2) and the
  * action list (FR-8.1) fill in once payments arrive (weeks 4–5).
@@ -45,6 +69,9 @@ export default function Today() {
   const isOwner = useIsOwner();
   const { property, properties, isAll } = useSelectedProperty(true);
   const grid = useRoomGrid(isAll ? null : property?.id);
+  const dash = useDashboard(isAll ? null : property?.id);
+  const money = dash.data?.money;
+  const actions = dash.data?.actions;
   const soon = () => Alert.alert(t('common.comingSoon'));
 
   const occ = grid.data?.occupancy;
@@ -86,13 +113,13 @@ export default function Today() {
           </View>
         </View>
         <Num className="mt-2 text-[40px] leading-[48px] text-white" style={{ letterSpacing: -1.5 }}>
-          {formatINR(0)}
+          {formatINR(money?.collectedPaise ?? 0)}
         </Num>
         <View className="my-5 h-px bg-white/10" />
         <View className="flex-row">
-          <Stat light label={t('today.pending')} value={formatINR(0)} />
-          <Stat light label={t('today.depositsHeld')} value={formatINR(0)} />
-          {isOwner ? <Stat light label={t('today.profit')} value={formatINR(0)} /> : null}
+          <Stat light label={t('today.pending')} value={formatINR(money?.pendingPaise ?? 0)} />
+          <Stat light label={t('today.depositsHeld')} value={formatINR(money?.depositsHeldPaise ?? 0)} />
+          {isOwner ? <Stat light label={t('today.profit')} value={formatINR(money?.profitPaise ?? 0)} /> : null}
         </View>
         {occ ? (
           <View className="mt-5">
@@ -119,18 +146,32 @@ export default function Today() {
       </Section>
 
       <Section title={t('today.actions')}>
-        <Card className="flex-row items-center">
-          <IconTile icon={CheckCheck} tone="brand" size={44} />
-          <View className="ml-3.5 flex-1">
-            <T w="semibold" className="text-[15px]">
-              {t('today.allClear')}
-            </T>
-            <T className="mt-0.5 text-[13px] leading-5 text-ink-muted">{t('today.allClearHint')}</T>
-          </View>
-          <Pressable hitSlop={10} onPress={soon} className="ml-2">
-            <Send size={18} color={colors.ink.faint} />
-          </Pressable>
-        </Card>
+        {actions && (actions.dues.count || actions.checkoutsIn7Days || actions.noticesGiven || actions.expensesAwaitingApproval) ? (
+          <Card padded={false} className="overflow-hidden">
+            {actions.dues.count ? (
+              <ActionRow
+                icon={BellRing}
+                tone="notice"
+                title={t('today.dueCard', { count: actions.dues.count, amount: formatINR(actions.dues.amountPaise) })}
+                cta={t('moneyTab.remindAll')}
+                onPress={() => router.push('/remind')}
+              />
+            ) : null}
+            {actions.checkoutsIn7Days ? <ActionRow icon={DoorOpen} tone="info" title={t('today.checkoutsSoon', { count: actions.checkoutsIn7Days })} onPress={() => router.push('/tenants')} /> : null}
+            {actions.noticesGiven ? <ActionRow icon={CalendarClock} tone="ink" title={t('today.noticesGiven', { count: actions.noticesGiven })} onPress={() => router.push('/tenants')} /> : null}
+            {actions.expensesAwaitingApproval ? <ActionRow icon={Receipt} tone="blocked" title={t('today.approvals', { count: actions.expensesAwaitingApproval })} onPress={soon} /> : null}
+          </Card>
+        ) : (
+          <Card className="flex-row items-center">
+            <IconTile icon={CheckCheck} tone="brand" size={44} />
+            <View className="ml-3.5 flex-1">
+              <T w="semibold" className="text-[15px]">
+                {t('today.allClear')}
+              </T>
+              <T className="mt-0.5 text-[13px] leading-5 text-ink-muted">{t('today.allClearHint')}</T>
+            </View>
+          </Card>
+        )}
       </Section>
 
       <Section title={t('today.roomsPreview')} action={grid.data?.rooms.length ? t('common.viewAll') : undefined} onAction={() => router.push('/rooms')}>

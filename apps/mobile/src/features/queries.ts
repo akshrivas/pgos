@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import type { Invite, Member, Property, RoomGrid, TenantProfile, TenantRow } from '../lib/types';
+import type { DashboardToday, DueRow, Invite, Member, PaymentRow, Property, RoomGrid, TenantProfile, TenantRow } from '../lib/types';
 import { useAuth } from '../state/auth';
 import { useUi } from '../state/ui';
 
@@ -70,5 +70,34 @@ export function useTenant(id: string | undefined) {
     queryKey: tenantKeys.one(orgId, id ?? ''),
     queryFn: () => api<TenantProfile>(`/tenants/${id}`),
     enabled: !!orgId && !!id,
+  });
+}
+
+export function useDues(propertyId?: string | null) {
+  const orgId = useAuth((s) => s.currentOrgId);
+  return useQuery({
+    queryKey: ['org', orgId, 'dues', propertyId ?? 'all'],
+    queryFn: () => api<DueRow[]>(`/dues${propertyId ? `?propertyId=${propertyId}` : ''}`),
+    enabled: !!orgId,
+  });
+}
+
+export function usePayments(from: string, to: string, propertyId?: string | null) {
+  const orgId = useAuth((s) => s.currentOrgId);
+  const params = new URLSearchParams({ from, to });
+  if (propertyId) params.set('propertyId', propertyId);
+  return useQuery({
+    queryKey: ['org', orgId, 'payments', from, to, propertyId ?? 'all'],
+    queryFn: () => api<PaymentRow[]>(`/payments?${params.toString()}`),
+    enabled: !!orgId,
+  });
+}
+
+export function useDashboard(propertyId?: string | null) {
+  const orgId = useAuth((s) => s.currentOrgId);
+  return useQuery({
+    queryKey: ['org', orgId, 'dashboard', propertyId ?? 'all'],
+    queryFn: () => api<DashboardToday>(`/dashboard/today${propertyId ? `?propertyId=${propertyId}` : ''}`),
+    enabled: !!orgId,
   });
 }

@@ -47,7 +47,7 @@ export function renderReceipt(r: ReceiptView): string {
 hr{border:0;border-top:1px dashed var(--line);margin:20px 0}
 dl{display:grid;grid-template-columns:1fr auto;gap:10px 12px;margin:0;font-size:14px}dt{color:var(--muted)}dd{margin:0;font-weight:500;text-align:right}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}.num{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.stamp{position:absolute;top:84px;right:-8px;transform:rotate(-14deg);border:3px solid var(--red);color:var(--red);font-weight:700;font-size:22px;letter-spacing:2px;padding:4px 14px;border-radius:8px;opacity:.85}
+.stamp{position:absolute;top:72px;right:18px;transform:rotate(-14deg);border:3px solid var(--red);color:var(--red);font-weight:700;font-size:22px;letter-spacing:2px;padding:4px 14px;border-radius:8px;opacity:.85}
 .foot{text-align:center;margin-top:16px}
 </style></head><body><main class="wrap"><section class="card">
 <div class="pg">${esc(r.pgName)}</div>${r.pgAddress ? `<div class="muted">${esc(r.pgAddress)}</div>` : ''}
@@ -62,7 +62,7 @@ ${r.cancelled ? '<div class="stamp">CANCELLED</div>' : ''}
 ${r.receivedBy ? `<dt>Received by</dt><dd>${esc(r.receivedBy)}</dd>` : ''}
 </dl>
 ${rows ? `<hr><table>${rows}</table>` : ''}
-${r.purpose === 'DUES' ? `<hr><dl><dt>Balance after this payment</dt><dd>${balance}</dd></dl>` : ''}
+${r.purpose === 'DUES' && !r.cancelled ? `<hr><dl><dt>Balance after this payment</dt><dd>${balance}</dd></dl>` : ''}
 </section>
 <p class="muted foot">${esc(r.footer || 'Thank you.')}<br>Digital receipt · PG Manager</p>
 </main></body></html>`;

@@ -8,7 +8,7 @@ import { Pressable, View } from 'react-native';
 import { BedPicker, vacantChoices, type BedChoice } from '../../src/features/BedPicker';
 import { DateField } from '../../src/features/DateField';
 import { PropertySwitcher } from '../../src/features/PropertySwitcher';
-import { keys, tenantKeys, useRoomGrid, useSelectedProperty, useTenant, useTenants } from '../../src/features/queries';
+import { useRoomGrid, useSelectedProperty, useTenant, useTenants } from '../../src/features/queries';
 import { api } from '../../src/lib/api';
 import { errorMessage } from '../../src/lib/errors';
 import { uuid } from '../../src/lib/uuid';
@@ -76,7 +76,7 @@ export default function CheckIn() {
         },
       }),
     onSuccess: async () => {
-      await Promise.all([qc.invalidateQueries({ queryKey: tenantKeys.all(orgId) }), qc.invalidateQueries({ queryKey: keys.grid(orgId, property!.id) })]);
+      await qc.invalidateQueries({ queryKey: ['org', orgId] });
       router.replace({ pathname: '/tenant/[id]', params: { id: tenantId! } });
     },
   });

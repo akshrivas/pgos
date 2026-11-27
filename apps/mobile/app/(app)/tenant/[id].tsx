@@ -1,7 +1,8 @@
 import { formatDisplayDate, formatINR } from '@pgos/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ArrowLeftRight, BedDouble, CalendarX2, Eye, IndianRupee, MessageCircle, Phone, RotateCcw, TrendingUp } from 'lucide-react-native';
+import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, Eye, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, TrendingUp } from 'lucide-react-native';
+import { agoKey, sendReminder } from '../../../src/features/remind';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
@@ -168,7 +169,17 @@ export default function TenantProfileScreen() {
           {withdraw.error ? <ErrorBanner message={errorMessage(t, withdraw.error)} /> : null}
           <Section title={t('tenant.actions')}>
             <ListGroup>
-              <ListItem icon={IndianRupee} tone="brand" title={t('collect.button')} onPress={() => router.push('/collect')} />
+              <ListItem icon={IndianRupee} tone="brand" title={t('collect.button')} onPress={() => router.push({ pathname: '/collect', params: { stayId: stay.id } })} />
+              {stay.duesPaise > 0 ? (
+                <ListItem
+                  icon={BellRing}
+                  tone="notice"
+                  title={t('tenant.sendReminder')}
+                  subtitle={stay.lastReminderAt ? t('moneyTab.reminded', { when: t(agoKey(stay.lastReminderAt).key, { count: agoKey(stay.lastReminderAt).count }) }) : undefined}
+                  onPress={() => void sendReminder(stay.id).then(() => qc.invalidateQueries({ queryKey: tenantKeys.all(orgId) }))}
+                />
+              ) : null}
+              <ListItem icon={Plus} tone="ink" title={t('tenant.addCharge')} onPress={() => router.push({ pathname: '/add-charge', params: { stayId: stay.id } })} />
               <ListItem icon={ArrowLeftRight} tone="info" title={t('tenant.transfer')} onPress={() => router.push({ pathname: '/stay/[id]/transfer', params: { id: stay.id } })} />
               <ListItem icon={TrendingUp} tone="ink" title={t('tenant.changeRent')} onPress={() => router.push({ pathname: '/stay/[id]/rent', params: { id: stay.id } })} />
               {stay.status === 'NOTICE' ? (
