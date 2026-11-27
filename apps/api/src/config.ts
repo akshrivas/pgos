@@ -17,6 +17,8 @@ const schema = z.object({
   MSG91_AUTH_KEY: z.string().optional(),
   MSG91_TEMPLATE_ID: z.string().optional(),
   PUBLIC_BASE_URL: z.string().url().default('http://localhost:3000'),
+  /** 32-byte key, base64, for AES-256-GCM ID number encryption (FSD §9). */
+  ID_ENCRYPTION_KEY: z.string().optional(),
 });
 
 export type AppConfig = z.infer<typeof schema>;
@@ -36,6 +38,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const config = schema.parse(withDefaults);
   if (isProd && config.SMS_PROVIDER === 'console') {
     throw new Error('SMS_PROVIDER=console is not allowed in production');
+  }
+  if (isProd && !config.ID_ENCRYPTION_KEY) {
+    throw new Error('ID_ENCRYPTION_KEY is required in production');
   }
   if (config.SMS_PROVIDER === 'demo' && config.DEMO_MODE !== 'true') {
     throw new Error('SMS_PROVIDER=demo requires DEMO_MODE=true');

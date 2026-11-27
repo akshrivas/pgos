@@ -183,3 +183,35 @@ export function planFirstCharge(
 export function daysOverdue(dueDate: LocalDate, today: LocalDate): number {
   return diffDays(dueDate, today);
 }
+
+/** The billing period that contains `date` for a stay (date ≥ check-in). */
+export function periodContaining(checkInDate: LocalDate, anchorDay: number, date: LocalDate): RentPeriod {
+  let period = firstPeriod(checkInDate, anchorDay);
+  while (period.end < date) period = nextPeriod(period, anchorDay);
+  return period;
+}
+
+/**
+ * First charge at check-in (FR-3.3, FR-4.2). A normal check-in bills its
+ * first period. When an owner enters an existing tenant whose first period
+ * is already over (activation, back-dated check-in), past periods are not
+ * billed again: billing starts with the period that contains `today`, at the
+ * full monthly rent.
+ */
+export function planCheckInCharge(
+  checkInDate: LocalDate,
+  today: LocalDate,
+  monthlyRentPaise: Paise,
+  settings: Pick<PropertySettings, 'billingCycle' | 'firstMonthFixedDay' | 'dueDays'>,
+): RentChargePlan & { anchorDay: number; backdated: boolean } {
+  const first = planFirstCharge(checkInDate, monthlyRentPaise, settings);
+  if (first.end >= today) return { ...first, backdated: false };
+  const period = periodContaining(checkInDate, first.anchorDay, today);
+  return {
+    ...period,
+    anchorDay: first.anchorDay,
+    dueDate: dueDateFor(period.start, settings.dueDays),
+    amountPaise: monthlyRentPaise,
+    backdated: true,
+  };
+}
