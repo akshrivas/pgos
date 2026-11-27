@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import {
+  bedLabels,
+  can,
+  canAccessProperty,
+  deriveBedOccupancy,
+  expandRoomRange,
+  expenseNeedsApproval,
+  formatReceiptNo,
+  normalizeIndianPhone,
+  otpVerifySchema,
+  renderTemplate,
+  resolvePropertySettings,
+  roomBulkCreateSchema,
+  summarizeOccupancy,
+  suggestReceiptPrefix,
+  templateFor,
+  vacantBedLines,
+  waMeUrl,
+} from '../src';
+
+describe('FR-2.2 bulk rooms', () => {
+  it('expands ranges, keeping prefixes and padding', () => {
+    expect(expandRoomRange('101', '110')).toHaveLength(10);
+    expect(expandRoomRange('101', '103')).toEqual(['101', '102', '103']);
+    expect(expandRoomRange('G1', 'G3')).toEqual(['G1', 'G2', 'G3']);
+    expect(expandRoomRange('08', '10')).toEqual(['08', '09', '10']);
+    expect(() => expandRoomRange('110', '101')).toThrow();
+    expect(() => expandRoomRange('A1', 'B3')).toThrow();
+  });
+
+  it('labels beds A, B, C…', () => {
+    expect(bedLabels(3)).toEqual(['A', 'B', 'C']);
+    expect(() => bedLabels(7)).toThrow();
+  });
+
+  it('validates the bulk request', () => {
+    expect(roomBulkCreateSchema.safeParse({ from: '101', to: '110', sharing: 2, billingMode: 'BED', rentPaise: 700000 }).success).toBe(true);
+    expect(roomBulkCreateSchema.safeParse({ from: '101', to: '110', sharing: 7, billingMode: 'BED', rentPaise: 700000 }).success).toBe(false);
+    expect(roomBulkCreateSchema.safeParse({ from: '101', to: '110', sharing: 2, billingMode: 'BED', rentPaise: 7000.5 }).success).toBe(false);
+  });
+});
+
+describe('§4 derived occupancy', () => {
+  it('derives bed status and occupancy %', () => {
+    const statuses = [
+      deriveBedOccupancy('ACTIVE', 'ACTIVE'),
+      deriveBedOccupancy('ACTIVE', 'NOTICE'),
+      deriveBedOccupancy('ACTIVE', null),
+      deriveBedOccupancy('BLOCKED', null),
+    ];
+    expect(statuses).toEqual(['OCCUPIED', 'NOTICE', 'VACANT', 'BLOCKED']);
+    expect(summarizeOccupancy(statuses)).toMatchObject({ activeBeds: 3, occupiedBeds: 1, noticeBeds: 1, vacantBeds: 1, occupancyPct: 66.7 });
+  });
+});
+
+describe('FR-5.4 receipts', () => {
+  it('formats gap-free receipt numbers', () => {
+    expect(formatReceiptNo('SSP', 123)).toBe('SSP-000123');
+    expect(suggestReceiptPrefix('Sai Shree PG')).toBe('SSP');
+  });
+});
+
+describe('§5.10 WhatsApp links', () => {
+  it('normalises Indian mobile numbers', () => {
+    expect(normalizeIndianPhone('98765 43210')).toBe('+919876543210');
+    expect(normalizeIndianPhone('+91-98765-43210')).toBe('+919876543210');
+    expect(normalizeIndianPhone('919876543210')).toBe('+919876543210');
+    expect(normalizeIndianPhone('09876543210')).toBe('+919876543210');
+    expect(normalizeIndianPhone('12345')).toBeNull();
+    expect(normalizeIndianPhone('+14155550100')).toBeNull();
+  });
+
+  it('FR-10.1 builds a pre-filled reminder in Hindi by default', () => {
+    const text = renderTemplate(templateFor('RENT_REMINDER', 'hi'), {
+      name: 'Ravi',
+      amount: '₹7,000',
+      due_date: '12 Mar 2026',
+      upi_id: 'owner@upi',
+      pg_name: 'Sai PG',
+    });
+    expect(text).toContain('Ravi');
+    expect(text).toContain('₹7,000');
+    expect(text).not.toMatch(/\{\w+\}/);
+    expect(waMeUrl('+919876543210', text)).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);
+  });
+
+  it('FR-10.5 owner overrides win; unknown placeholders are kept', () => {
+    expect(templateFor('RENT_REMINDER', 'en', { 'RENT_REMINDER.en': 'Pay {amount} {foo}' })).toBe('Pay {amount} {foo}');
+    expect(renderTemplate('Pay {amount} {foo}', { amount: '₹1' })).toBe('Pay ₹1 {foo}');
+  });
+
+  it('FR-10.3 lists vacant beds', () => {
+    expect(vacantBedLines([{ room: '101', bed: 'A', sharing: 2, rentText: '₹7,000', amenities: ['AC'] }], 'en')).toBe('• 101-A: 2 sharing, ₹7,000 (AC)');
+  });
+});
+
+describe('§2 permissions', () => {
+  it('acceptance: a Manager cannot see profit or reverse a payment', () => {
+    expect(can('MANAGER', 'reports.profit')).toBe(false);
+    expect(can('MANAGER', 'payment.reverse')).toBe(false);
+    expect(can('MANAGER', 'payment.record')).toBe(true);
+    expect(can('OWNER', 'payment.reverse')).toBe(true);
+  });
+
+  it('acceptance: a Manager sees only assigned properties', () => {
+    expect(canAccessProperty({ role: 'MANAGER', propertyIds: ['p1'] }, 'p1')).toBe(true);
+    expect(canAccessProperty({ role: 'MANAGER', propertyIds: ['p1'] }, 'p2')).toBe(false);
+    expect(canAccessProperty({ role: 'OWNER', propertyIds: [] }, 'p2')).toBe(true);
+  });
+
+  it('FR-7.2 manager expenses above the limit need approval', () => {
+    expect(expenseNeedsApproval('MANAGER', 600_00, 500_00)).toBe(true);
+    expect(expenseNeedsApproval('MANAGER', 400_00, 500_00)).toBe(false);
+    expect(expenseNeedsApproval('OWNER', 10_000_00, null)).toBe(false);
+  });
+});
+
+describe('schemas and settings', () => {
+  it('normalises phone in the OTP request', () => {
+    expect(otpVerifySchema.parse({ phone: '98765 43210', code: '123456' }).phone).toBe('+919876543210');
+    expect(otpVerifySchema.safeParse({ phone: '98765 43210', code: '12345' }).success).toBe(false);
+  });
+
+  it('fills settings defaults (FSD §6 table)', () => {
+    expect(resolvePropertySettings({ graceDays: 3 })).toMatchObject({
+      billingCycle: { type: 'ANNIVERSARY' },
+      graceDays: 3,
+      noticeDays: 30,
+      lateFee: { type: 'OFF' },
+      deposit: { type: 'MONTHS', months: 1 },
+      leavingMidPeriod: 'NO_REFUND',
+    });
+    expect(() => resolvePropertySettings({ graceDays: 16 })).toThrow();
+  });
+});

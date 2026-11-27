@@ -1,0 +1,25 @@
+{
+  "name": "pgos",
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "db:migrate": "npm run db:migrate -w @pgos/api",
+    "dev:api": "npm run start:dev -w @pgos/api",
+    "dev:mobile": "npm run start -w @pgos/mobile"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
