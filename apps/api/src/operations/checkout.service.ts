@@ -5,6 +5,7 @@ import {
   planSettlement,
   rentReversalsAtCheckout,
   renderTemplate,
+  resolveOrgSettings,
   resolvePropertySettings,
   shortNoticeDeduction,
   templateFor,
@@ -135,7 +136,8 @@ export class CheckoutService {
         const ledger = await syncAllocations(tx, ctx.orgId, stayId);
         await this.audit.write(tx, ctx, { action: 'stay.checkout', entity: 'stays', entityId: stayId, before: { status: stay.status }, after: { checkoutDate: input.checkoutDate, plan } });
 
-        const text = renderTemplate(templateFor('SETTLEMENT', stay.tenant.language), {
+        const org = await tx.organization.findUniqueOrThrow({ where: { id: ctx.orgId } });
+        const text = renderTemplate(templateFor('SETTLEMENT', stay.tenant.language, resolveOrgSettings(org.settings).messageTemplates), {
           name: stay.tenant.name.split(' ')[0] ?? stay.tenant.name,
           deposit: formatINR(plan.depositHeldPaise),
           deductions: formatINR(plan.depositAdjustPaise),

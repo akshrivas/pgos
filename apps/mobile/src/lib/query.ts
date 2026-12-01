@@ -11,6 +11,9 @@ export const queryClient = new QueryClient({
       gcTime: 7 * 24 * 60 * 60 * 1000,
       retry: (count, error) => !(error instanceof ApiClientError && error.status >= 400 && error.status < 500) && count < 2,
     },
+    // Writes always run: payments and expenses made offline go to the outbox (lib/outbox.ts)
+    // instead of hanging as paused mutations.
+    mutations: { networkMode: 'always' },
   },
 });
 

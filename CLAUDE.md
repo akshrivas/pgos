@@ -97,5 +97,12 @@ Hand-written SQL (RLS, triggers, partial indexes) lives in migrations, not the s
   on WhatsApp; the requester's membership is re-checked when the link is opened.
 - Night summary push (FR-8.4) needs an EAS project id in the app config; without it the app skips
   registration. Cron `GET /v1/jobs/night` at 15:30 UTC (21:00 IST).
-- Payments and expenses are not yet queued offline (FSD §3 Offline): a failed save shows an error
-  and a retry reuses the same Idempotency-Key.
+- Offline (FSD §3): a payment or expense whose POST fails with NETWORK is queued in MMKV
+  (`apps/mobile/src/lib/outbox.ts`, logic in `outbox-core.ts`) with its Idempotency-Key and orgId,
+  and re-sent oldest-first when the network returns, the app comes to the foreground, or every
+  30 s. Server refusals are kept as failed for the user to discard. Entries are only sent while
+  their own organisation is signed in. Mutations use `networkMode: 'always'` so TanStack Query
+  never pauses them.
+- Message templates (FR-10.5) live in `organizations.settings.messageTemplates` keyed
+  `KIND.lang`; reminders, receipts and settlements all read the overrides. Unknown placeholders
+  are rejected.

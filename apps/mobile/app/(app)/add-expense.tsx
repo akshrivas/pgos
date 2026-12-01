@@ -1,17 +1,18 @@
 import { EXPENSE_CATEGORIES, expenseNeedsApproval, formatINR, parseRupees, todayIST, USER_PAYMENT_METHODS, type ExpenseCategory, type UserPaymentMethod } from '@pgos/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import { Check, CloudOff } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DateField } from '../../src/features/DateField';
 import { PropertySwitcher } from '../../src/features/PropertySwitcher';
 import { useSelectedProperty } from '../../src/features/queries';
 import { api } from '../../src/lib/api';
+import { enqueue, isOffline } from '../../src/lib/outbox';
 import { errorMessage } from '../../src/lib/errors';
 import { uuid } from '../../src/lib/uuid';
 import { useAuth, useMembership } from '../../src/state/auth';
-import { Button, Card, Choice, ErrorBanner, Field, Screen, T } from '../../src/ui';
+import { Button, Card, Choice, EmptyState, ErrorBanner, Field, Screen, T } from '../../src/ui';
 
 /** FR-7.1 add an expense; FR-7.2 Managers above their limit need approval. */
 export default function AddExpense() {
@@ -26,22 +27,37 @@ export default function AddExpense() {
   const [date, setDate] = useState(todayIST());
   const [note, setNote] = useState('');
   const key = useRef(uuid());
+  const [savedOffline, setSavedOffline] = useState(false);
   const amountPaise = parseRupees(amount);
   // The membership in the session carries no limit; the server decides, the hint is for Managers only.
   const showLimitHint = membership?.role === 'MANAGER' && !!amountPaise && expenseNeedsApproval('MANAGER', amountPaise, null);
 
   const save = useMutation({
-    mutationFn: () =>
-      api('/expenses', {
-        method: 'POST',
-        idempotencyKey: key.current,
-        body: { propertyId: property!.id, category, amountPaise, spentOn: date, method, note: note.trim() || undefined },
-      }),
-    onSuccess: async () => {
+    mutationFn: async () => {
+      const body = { propertyId: property!.id, category, amountPaise, spentOn: date, method, note: note.trim() || undefined };
+      try {
+        await api('/expenses', { method: 'POST', idempotencyKey: key.current, body });
+        return true;
+      } catch (e) {
+        if (!isOffline(e) || !orgId) throw e;
+        enqueue({ key: key.current, orgId, kind: 'expense', path: '/expenses', body, label: t(`expense.categories.${category}`), amountPaise: amountPaise! });
+        return false;
+      }
+    },
+    onSuccess: async (online) => {
+      if (!online) return setSavedOffline(true);
       await qc.invalidateQueries({ queryKey: ['org', orgId] });
       router.back();
     },
   });
+
+  if (savedOffline) {
+    return (
+      <Screen edges={['bottom']}>
+        <EmptyState icon={CloudOff} tone="notice" title={t('offline.savedTitle')} hint={t('offline.savedHint')} action={t('pay.done')} onAction={() => router.back()} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen edges={['bottom']}>

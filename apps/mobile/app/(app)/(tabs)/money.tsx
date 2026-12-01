@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../../src/lib/api';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { OutboxBanner } from '../../../src/features/OutboxBanner';
 import { PropertySwitcher } from '../../../src/features/PropertySwitcher';
 import { useDues, usePayments, useSelectedProperty } from '../../../src/features/queries';
 import { agoKey, sendReminder } from '../../../src/features/remind';
@@ -205,6 +206,7 @@ export default function Money() {
   return (
     <Screen>
       <Header title={t('money.title')} />
+      <OutboxBanner />
       <PropertySwitcher properties={properties} selectedId={isAll ? null : property?.id ?? null} allowAll />
       <Choice
         options={[

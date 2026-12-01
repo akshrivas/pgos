@@ -1,8 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
+  DEFAULT_TEMPLATES,
   formatINR,
+  LANGUAGES,
+  MESSAGE_KINDS,
   resolveOrgSettings,
+  TEMPLATE_PLACEHOLDERS,
+  unknownPlaceholders,
+  type TemplateUpdateInput,
   waMeUrl,
   type InviteCreateInput,
   type OnboardingInput,
@@ -105,6 +111,38 @@ export class OrgService {
       await this.audit.write(tx, ctx, { action: 'org.update', entity: 'organizations', entityId: ctx.orgId, before, after });
       return serializeOrg(after);
     });
+  }
+
+  /** FR-10.5: every template with the Owner's text or the default, and its placeholders. */
+  async templates(ctx: OrgContext) {
+    const org = await this.prisma.withOrg(ctx.orgId, (tx) => tx.organization.findUniqueOrThrow({ where: { id: ctx.orgId } }));
+    const overrides = resolveOrgSettings(org.settings).messageTemplates;
+    return MESSAGE_KINDS.map((kind) => ({
+      kind,
+      placeholders: TEMPLATE_PLACEHOLDERS[kind],
+      languages: LANGUAGES.map((language) => {
+        const custom = overrides[`${kind}.${language}`];
+        return { language, text: custom ?? DEFAULT_TEMPLATES[kind][language], isDefault: custom === undefined, defaultText: DEFAULT_TEMPLATES[kind][language] };
+      }),
+    }));
+  }
+
+  async updateTemplate(ctx: OrgContext, input: TemplateUpdateInput) {
+    if (input.text !== null) {
+      const unknown = unknownPlaceholders(input.kind, input.text);
+      if (unknown.length) throw new ApiError('VALIDATION_FAILED', 'Unknown placeholders', { unknown });
+    }
+    await this.prisma.withOrg(ctx.orgId, async (tx) => {
+      const before = await tx.organization.findUniqueOrThrow({ where: { id: ctx.orgId } });
+      const settings = resolveOrgSettings(before.settings);
+      const k = `${input.kind}.${input.language}`;
+      const old = settings.messageTemplates[k] ?? null;
+      if (input.text === null) delete settings.messageTemplates[k];
+      else settings.messageTemplates[k] = input.text;
+      await tx.organization.update({ where: { id: ctx.orgId }, data: { settings } });
+      await this.audit.write(tx, ctx, { action: 'org.template', entity: 'organizations', entityId: ctx.orgId, before: { [k]: old }, after: { [k]: input.text } });
+    });
+    return this.templates(ctx);
   }
 
   async members(ctx: OrgContext) {

@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BedDouble, BellRing, CalendarClock, CheckCheck, ChevronRight, DoorOpen, IndianRupee, Receipt, Share2, UserPlus, type LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Pressable, View } from 'react-native';
+import { OutboxBanner } from '../../../src/features/OutboxBanner';
 import { PropertySwitcher } from '../../../src/features/PropertySwitcher';
 import { useDashboard, useRoomGrid, useSelectedProperty } from '../../../src/features/queries';
 import { RoomCard } from '../../../src/features/RoomCard';
@@ -94,6 +95,7 @@ export default function Today() {
       </View>
 
       <PropertySwitcher properties={properties} selectedId={isAll ? null : property?.id ?? null} allowAll />
+      <OutboxBanner />
 
       {/* Hero: money this month (FR-8.2) */}
       <LinearGradient

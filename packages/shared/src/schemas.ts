@@ -138,3 +138,12 @@ export const bedUpdateSchema = z.object({
   status: z.enum(['ACTIVE', 'BLOCKED']).optional(),
 });
 export type BedUpdateInput = z.infer<typeof bedUpdateSchema>;
+
+// ── Message templates (FR-10.5) ──────────────────────────────────────────
+export const templateUpdateSchema = z.object({
+  kind: z.enum(['RENT_REMINDER', 'RECEIPT', 'VACANCY_SHARE', 'SETTLEMENT']),
+  language: z.enum(LANGUAGES),
+  /** null resets to the default text. */
+  text: z.string().trim().min(5).max(1000).nullable(),
+});
+export type TemplateUpdateInput = z.infer<typeof templateUpdateSchema>;

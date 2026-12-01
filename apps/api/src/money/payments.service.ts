@@ -8,6 +8,7 @@ import {
   istStartOfDay,
   receiptUrl,
   renderTemplate,
+  resolveOrgSettings,
   templateFor,
   todayIST,
   toISTDate,
@@ -105,14 +106,20 @@ export class PaymentsService {
           payment: serializePayment(payment),
           receiptUrl: receiptUrl(this.config.PUBLIC_BASE_URL, payment.receiptToken!),
           balancePaise: ledger.state.balancePaise,
-          whatsapp: this.receiptMessage(stay.tenant, stay.property.name, payment, ledger.state.balancePaise),
+          whatsapp: this.receiptMessage(stay.tenant, stay.property.name, payment, ledger.state.balancePaise, await this.templateOverrides(tx, ctx.orgId)),
         };
       }),
     );
   }
 
-  private receiptMessage(tenant: { name: string; phone: string; language: 'en' | 'hi' }, pgName: string, payment: Payment, balance: number) {
-    const text = renderTemplate(templateFor('RECEIPT', tenant.language), {
+  /** FR-10.5: the Owner's edited templates. */
+  private async templateOverrides(tx: Tx, orgId: string) {
+    const org = await tx.organization.findUniqueOrThrow({ where: { id: orgId } });
+    return resolveOrgSettings(org.settings).messageTemplates;
+  }
+
+  private receiptMessage(tenant: { name: string; phone: string; language: 'en' | 'hi' }, pgName: string, payment: Payment, balance: number, overrides: Record<string, string>) {
+    const text = renderTemplate(templateFor('RECEIPT', tenant.language, overrides), {
       name: tenant.name.split(' ')[0] ?? tenant.name,
       amount: formatINR(toPaise(payment.amountPaise)),
       receipt_no: payment.receiptNo ?? '',

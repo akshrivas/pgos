@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { BarChart3, Building2, History, LogOut, MessageSquareText, SlidersHorizontal, UsersRound } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import type { Language } from '@pgos/shared';
 import { HINDI_ENABLED } from '../../../src/i18n';
 import { api } from '../../../src/lib/api';
@@ -18,7 +18,6 @@ export default function More() {
   const logout = useAuth((s) => s.logout);
   const membership = useMembership();
   const isOwner = membership?.role === 'OWNER';
-  const soon = () => Alert.alert(t('common.comingSoon'));
 
   const changeLanguage = useMutation({
     mutationFn: (language: Language) => api<{ user: UserInfo }>('/me', { method: 'PATCH', body: { language } }),
@@ -52,10 +51,10 @@ export default function More() {
             {t('more.business')}
           </T>
           <ListGroup>
-            <ListItem icon={Building2} tone="brand" title={t('more.properties')} onPress={soon} />
+            <ListItem icon={Building2} tone="brand" title={t('more.properties')} onPress={() => router.push('/properties')} />
             <ListItem icon={UsersRound} tone="info" title={t('more.team')} onPress={() => router.push('/team')} />
-            <ListItem icon={SlidersHorizontal} tone="notice" title={t('more.rentSettings')} onPress={soon} />
-            <ListItem icon={MessageSquareText} tone="ink" title={t('more.templates')} onPress={soon} last />
+            <ListItem icon={SlidersHorizontal} tone="notice" title={t('more.rentSettings')} onPress={() => router.push('/rent-settings')} />
+            <ListItem icon={MessageSquareText} tone="ink" title={t('more.templates')} onPress={() => router.push('/templates')} last />
           </ListGroup>
         </>
       ) : null}

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { registerForPush } from '../../src/features/push';
+import { startOutbox } from '../../src/lib/outbox';
 import { useTranslation } from 'react-i18next';
 import { colors } from '../../src/ui';
 
@@ -8,6 +9,7 @@ export default function AppLayout() {
   const { t } = useTranslation();
   useEffect(() => {
     registerForPush().catch(() => undefined);
+    startOutbox();
   }, []);
   return (
     <Stack
@@ -36,6 +38,10 @@ export default function AppLayout() {
       <Stack.Screen name="checkout" options={{ title: t('checkout.title') }} />
       <Stack.Screen name="reports" options={{ title: t('reports.title') }} />
       <Stack.Screen name="activity" options={{ title: t('activity.title') }} />
+      <Stack.Screen name="properties" options={{ title: t('property.title') }} />
+      <Stack.Screen name="property-edit" options={{ title: t('property.edit') }} />
+      <Stack.Screen name="rent-settings" options={{ title: t('rules.title') }} />
+      <Stack.Screen name="templates" options={{ title: t('templates.title') }} />
     </Stack>
   );
 }

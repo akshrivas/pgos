@@ -5,6 +5,8 @@ import {
   orgUpdateSchema,
   paiseSchema,
   roomBulkCreateSchema,
+  templateUpdateSchema,
+  type TemplateUpdateInput,
   uuidSchema,
   type InviteCreateInput,
   type OnboardingInput,
@@ -42,6 +44,18 @@ export class OrgController {
   @Patch('org')
   update(@Org() ctx: OrgContext, @Body(new ZodPipe(orgUpdateSchema)) body: OrgUpdateInput) {
     return this.org.update(ctx, body);
+  }
+
+  /** FR-10.5 message templates (read for all, edit for the Owner). */
+  @Get('org/templates')
+  templates(@Org() ctx: OrgContext) {
+    return this.org.templates(ctx);
+  }
+
+  @Can('settings.manage')
+  @Patch('org/templates')
+  updateTemplate(@Org() ctx: OrgContext, @Body(new ZodPipe(templateUpdateSchema)) body: TemplateUpdateInput) {
+    return this.org.updateTemplate(ctx, body);
   }
 
   @Can('team.manage')

@@ -144,3 +144,11 @@ describe('reports helpers', () => {
     expect(shiftMonth('2026-12', 1)).toBe('2027-01');
   });
 });
+
+describe('FR-10.5 template editor', () => {
+  it('flags placeholders the message kind does not support', async () => {
+    const { unknownPlaceholders } = await import('../src');
+    expect(unknownPlaceholders('RENT_REMINDER', 'Hi {name}, pay {amount} by {due_date} {foo}')).toEqual(['foo']);
+    expect(unknownPlaceholders('RECEIPT', '{receipt_link} {balance}')).toEqual([]);
+  });
+});

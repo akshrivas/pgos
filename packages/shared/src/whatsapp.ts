@@ -90,3 +90,27 @@ export function vacantBedLines(beds: readonly VacantBedLine[], language: Languag
     })
     .join('\n');
 }
+
+/** Placeholders used in a template that the kind does not support (FR-10.5 editor check). */
+export function unknownPlaceholders(kind: MessageKind, text: string): string[] {
+  const allowed = new Set(TEMPLATE_PLACEHOLDERS[kind]);
+  return [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))].filter((p) => !allowed.has(p));
+}
+
+/** Sample values for the template preview. */
+export const TEMPLATE_SAMPLE: Record<string, string> = {
+  name: 'Ravi',
+  amount: '₹7,000',
+  due_date: '5 Dec 2026',
+  upi_id: 'owner@okaxis',
+  pg_name: 'Sai Shree PG',
+  receipt_no: 'SSP-000123',
+  receipt_link: 'https://pgos.app/r/abc123',
+  balance: '₹0',
+  beds: '• 101-A: 2 sharing, ₹7,000',
+  phone: '+91 98765 43210',
+  address: 'MG Road, Pune',
+  deposit: '₹7,000',
+  deductions: '₹2,000',
+  refund: '₹5,000',
+};

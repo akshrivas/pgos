@@ -2,13 +2,14 @@ import { formatINR, parseRupees, USER_PAYMENT_METHODS, type UserPaymentMethod } 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Check, CircleCheckBig, Copy, ExternalLink, MessageCircle, Search } from 'lucide-react-native';
+import { Check, CircleCheckBig, CloudOff, Copy, ExternalLink, MessageCircle, Search } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { useDues, useProperties, useTenants } from '../../src/features/queries';
 import { sendReceipt } from '../../src/features/remind';
 import { api } from '../../src/lib/api';
+import { enqueue, isOffline } from '../../src/lib/outbox';
 import { errorMessage } from '../../src/lib/errors';
 import type { PaymentCreated } from '../../src/lib/types';
 import { uuid } from '../../src/lib/uuid';
@@ -44,6 +45,7 @@ export default function Collect() {
   const [reference, setReference] = useState('');
   const [result, setResult] = useState<PaymentCreated | null>(null);
   const [copied, setCopied] = useState(false);
+  const [savedOffline, setSavedOffline] = useState(false);
   // New key for every new payment; a retry of the same one reuses it (FSD §3).
   const key = useRef(uuid());
 
@@ -74,15 +76,21 @@ export default function Collect() {
 
   const amountPaise = parseRupees(amount);
   const save = useMutation({
-    mutationFn: () =>
-      api<PaymentCreated>('/payments', {
-        method: 'POST',
-        idempotencyKey: key.current,
-        body: { stayId: payer!.stayId, amountPaise, method, purpose, reference: reference.trim() || undefined },
-      }),
+    mutationFn: async () => {
+      const body = { stayId: payer!.stayId, amountPaise, method, purpose, reference: reference.trim() || undefined };
+      try {
+        return await api<PaymentCreated>('/payments', { method: 'POST', idempotencyKey: key.current, body });
+      } catch (e) {
+        // FSD §3 Offline: keep it on the phone with the same key; it syncs once when back online.
+        if (!isOffline(e) || !orgId) throw e;
+        enqueue({ key: key.current, orgId, kind: 'payment', path: '/payments', body, label: payer!.tenantName, amountPaise: amountPaise! });
+        return null;
+      }
+    },
     onSuccess: async (res) => {
-      setResult(res);
       key.current = uuid();
+      if (!res) return setSavedOffline(true);
+      setResult(res);
       await qc.invalidateQueries({ queryKey: ['org', orgId] });
     },
   });
@@ -92,6 +100,27 @@ export default function Collect() {
     setPayer(p);
     setAmount(p.duesPaise > 0 ? String(p.duesPaise / 100) : '');
   };
+
+  if (savedOffline && payer) {
+    return (
+      <Screen edges={['bottom']}>
+        <Card className="mb-5 items-center py-8">
+          <IconTile icon={CloudOff} tone="notice" size={64} />
+          <T w="semibold" className="mt-4 text-[15px] text-ink-muted">
+            {t('offline.savedTitle')}
+          </T>
+          <Num className="mt-1 text-[40px]" style={{ letterSpacing: -1.5 }}>
+            {formatINR(amountPaise ?? 0)}
+          </Num>
+          <T w="medium" className="mt-1 text-sm">
+            {payer.tenantName} · {t(`pay.methods.${method}`)}
+          </T>
+          <T className="mt-3 px-4 text-center text-[13px] leading-5 text-ink-muted">{t('offline.savedHint')}</T>
+        </Card>
+        <Button title={t('pay.done')} onPress={() => router.back()} />
+      </Screen>
+    );
+  }
 
   // ── Step 3: saved ──
   if (result && payer) {

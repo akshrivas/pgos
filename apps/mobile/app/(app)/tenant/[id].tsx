@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, DoorOpen, Eye, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, TrendingUp } from 'lucide-react-native';
 import { agoKey, sendReminder } from '../../../src/features/remind';
+import { OutboxBanner } from '../../../src/features/OutboxBanner';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
@@ -102,6 +103,7 @@ export default function TenantProfileScreen() {
   return (
     <Screen edges={['bottom']}>
       <Stack.Screen options={{ title: tenant.name }} />
+      <OutboxBanner />
 
       <Card className="mb-5">
         <View className="flex-row items-center">
