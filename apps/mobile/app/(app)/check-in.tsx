@@ -38,6 +38,7 @@ export default function CheckIn() {
   const [date, setDate] = useState(todayIST());
   const [rent, setRent] = useState('');
   const [deposit, setDeposit] = useState('');
+  const [fee, setFee] = useState('');
   const [occupants, setOccupants] = useState('');
   // One key per screen visit: a retry after a network error never checks in twice (FSD §3).
   const idempotencyKey = useRef(uuid()).current;
@@ -54,11 +55,15 @@ export default function CheckIn() {
     setBed(c);
     setRent(String(c.rentPaise / 100));
     if (settings) setDeposit(String(defaultDepositPaise(settings.deposit, c.rentPaise) / 100));
+    if (settings) setFee(String(settings.checkInFeePaise / 100));
   };
 
   const rentPaise = parseRupees(rent);
   const depositPaise = deposit.trim() ? parseRupees(deposit) : 0;
   const plan = settings && rentPaise && rentPaise > 0 ? planCheckInCharge(date, todayIST(), rentPaise, settings) : null;
+  // One-time fee at check-in: only when the property has one, and not for an existing tenant entered back-dated.
+  const showFee = !!settings && settings.checkInFeePaise > 0 && !plan?.backdated;
+  const feePaise = showFee ? (fee.trim() ? parseRupees(fee) : 0) : undefined;
 
   const submit = useMutation({
     mutationFn: () =>
@@ -72,6 +77,7 @@ export default function CheckIn() {
           checkInDate: date,
           rentPaise,
           depositAgreedPaise: depositPaise ?? undefined,
+          checkInFeePaise: feePaise ?? undefined,
           otherOccupants: occupants.split(',').map((s) => s.trim()).filter(Boolean),
         },
       }),
@@ -81,7 +87,7 @@ export default function CheckIn() {
     },
   });
 
-  const canSubmit = !!tenantId && !!bed && !!rentPaise && rentPaise > 0 && depositPaise !== null;
+  const canSubmit = !!tenantId && !!bed && !!rentPaise && rentPaise > 0 && depositPaise !== null && feePaise !== null;
 
   if (!tenantId) {
     const free = (candidates.data ?? []).filter((r) => r.status === 'NEW' || r.status === 'PAST');
@@ -145,6 +151,7 @@ export default function CheckIn() {
               <Field label={t('checkin.deposit')} prefix="₹" keyboardType="number-pad" value={deposit} onChangeText={setDeposit} error={depositPaise === null ? t('errors.AMOUNT_INVALID') : undefined} />
             </View>
           </View>
+          {showFee ? <Field label={t('checkin.fee')} prefix="₹" keyboardType="number-pad" value={fee} onChangeText={setFee} error={feePaise === null ? t('errors.AMOUNT_INVALID') : undefined} /> : null}
           {bed.bedId === null ? <Field label={t('checkin.occupants')} value={occupants} onChangeText={setOccupants} /> : null}
 
           {plan ? (
@@ -163,6 +170,7 @@ export default function CheckIn() {
                 </T>
               </View>
               {plan.backdated ? <T className="mt-2 text-[13px] text-notice">{t('checkin.backdated')}</T> : null}
+              {feePaise ? <T className="mt-2 text-[13px] text-ink-soft">{t('checkin.feeLine', { amount: formatINR(feePaise) })}</T> : null}
             </Card>
           ) : null}
 

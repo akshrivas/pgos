@@ -146,17 +146,37 @@ export class StaysService {
               createdAt: now(),
             },
           });
+          // One-time fee at check-in (admission / maintenance), from the property setting unless given.
+          // An existing tenant entered during activation (back-dated) paid it long ago, so none by default.
+          const checkInFee = input.checkInFeePaise ?? (plan.backdated ? 0 : settings.checkInFeePaise);
+          const feeCharge =
+            checkInFee > 0
+              ? await tx.charge.create({
+                  data: {
+                    orgId: ctx.orgId,
+                    propertyId: property.id,
+                    stayId: stay.id,
+                    kind: 'EXTRA',
+                    dueDate: fromLocalDate(input.checkInDate),
+                    amountPaise: fromPaise(checkInFee),
+                    note: 'One-time fee at check-in',
+                    createdBy: ctx.userId,
+                    createdAt: now(),
+                  },
+                })
+              : null;
           await this.audit.write(tx, ctx, {
             action: 'stay.checkIn',
             entity: 'stays',
             entityId: stay.id,
-            after: { tenantId: tenant.id, roomId: room.id, bedId: input.bedId, rentPaise: input.rentPaise, depositAgreedPaise: deposit, firstChargeId: charge.id, plan },
+            after: { tenantId: tenant.id, roomId: room.id, bedId: input.bedId, rentPaise: input.rentPaise, depositAgreedPaise: deposit, firstChargeId: charge.id, plan, checkInFeePaise: checkInFee, checkInFeeChargeId: feeCharge?.id ?? null },
           });
 
           const full = await tx.stay.findUniqueOrThrow({ where: { id: stay.id }, include: STAY_INCLUDE });
           return {
             stay: serializeStay(full),
             firstCharge: { id: charge.id, periodStart: plan.start, periodEnd: plan.end, dueDate: plan.dueDate, amountPaise: plan.amountPaise, backdated: plan.backdated },
+            checkInFee: feeCharge ? { id: feeCharge.id, amountPaise: checkInFee, dueDate: input.checkInDate } : null,
           };
         }),
       )

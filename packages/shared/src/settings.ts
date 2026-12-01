@@ -39,6 +39,8 @@ export const propertySettingsSchema = z.object({
   noticeDays: z.number().int().min(0).max(60),
   shortNotice: z.enum(['DEDUCT', 'IGNORE']),
   leavingMidPeriod: z.enum(['NO_REFUND', 'PRORATE']),
+  /** One-time fee charged at check-in (admission or maintenance fee); 0 = none. */
+  checkInFeePaise: paise,
 });
 export type PropertySettings = z.infer<typeof propertySettingsSchema>;
 
@@ -52,6 +54,7 @@ export const DEFAULT_PROPERTY_SETTINGS: PropertySettings = Object.freeze({
   noticeDays: 30,
   shortNotice: 'DEDUCT',
   leavingMidPeriod: 'NO_REFUND',
+  checkInFeePaise: 0,
 }) as PropertySettings;
 
 /** Partial update payload for PATCH /properties/:id/settings. */

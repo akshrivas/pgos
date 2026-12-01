@@ -4,7 +4,7 @@ import type { Language } from './enums';
  * Template kinds: the logged message kinds plus the parent/guardian versions of the
  * receipt and the reminder (Kota hostels: parents pay and must get receipts).
  */
-export const TEMPLATE_KINDS = ['RENT_REMINDER', 'RECEIPT', 'RENT_REMINDER_GUARDIAN', 'RECEIPT_GUARDIAN', 'VACANCY_SHARE', 'SETTLEMENT'] as const;
+export const TEMPLATE_KINDS = ['RENT_REMINDER', 'RECEIPT', 'RENT_REMINDER_GUARDIAN', 'RECEIPT_GUARDIAN', 'ABSENCE_GUARDIAN', 'VACANCY_SHARE', 'SETTLEMENT'] as const;
 export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
 
 /** Who a receipt or reminder goes to. */
@@ -49,6 +49,7 @@ export const TEMPLATE_PLACEHOLDERS: Record<TemplateKind, readonly string[]> = {
   RECEIPT: ['name', 'amount', 'receipt_no', 'receipt_link', 'balance', 'pg_name'],
   RENT_REMINDER_GUARDIAN: ['guardian_name', 'name', 'amount', 'due_date', 'upi_id', 'pg_name'],
   RECEIPT_GUARDIAN: ['guardian_name', 'name', 'amount', 'receipt_no', 'receipt_link', 'balance', 'pg_name'],
+  ABSENCE_GUARDIAN: ['guardian_name', 'name', 'date', 'pg_name', 'phone'],
   VACANCY_SHARE: ['pg_name', 'beds', 'phone', 'address'],
   SETTLEMENT: ['name', 'deposit', 'deductions', 'refund', 'pg_name'],
 };
@@ -70,6 +71,10 @@ export const DEFAULT_TEMPLATES: Record<TemplateKind, Record<Language, string>> =
   RECEIPT_GUARDIAN: {
     hi: 'नमस्ते {guardian_name}, {pg_name} में {name} के लिए {amount} का भुगतान मिला। रसीद नं. {receipt_no}: {receipt_link}। बाकी राशि: {balance}।',
     en: 'Hello {guardian_name}, we received {amount} for {name} at {pg_name}. Receipt {receipt_no}: {receipt_link}. Balance: {balance}.',
+  },
+  ABSENCE_GUARDIAN: {
+    hi: 'नमस्ते {guardian_name}, {date} की हाज़िरी में {name} {pg_name} में उपस्थित नहीं थे। कृपया हमें {phone} पर बताएं।',
+    en: 'Hello {guardian_name}, {name} was not present at {pg_name} at roll call on {date}. Please let us know on {phone}.',
   },
   VACANCY_SHARE: {
     hi: '{pg_name} में बेड खाली हैं:\n{beds}\nपता: {address}\nसंपर्क करें: {phone}',
@@ -133,6 +138,7 @@ export function guardianSalutation(name: string | null | undefined, language: La
 /** Sample values for the template preview. */
 export const TEMPLATE_SAMPLE: Record<string, string> = {
   guardian_name: 'Suresh Kumar',
+  date: '4 Dec 2026',
   name: 'Ravi',
   amount: '₹7,000',
   due_date: '5 Dec 2026',

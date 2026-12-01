@@ -125,3 +125,9 @@ live data until a separate preview database is set up.
   `POST /messages/compose` takes `to: TENANT | GUARDIAN`; a payment returns `whatsappGuardian` when the
   tenant has a parent number. Parent texts use the `RECEIPT_GUARDIAN` / `RENT_REMINDER_GUARDIAN` templates
   (`{guardian_name}`, the tenant's full name). The message log keeps the RECEIPT / RENT_REMINDER kind.
+- Attendance (roll call) is general, not city-specific: `attendance_marks`, one row per stay per day,
+  `GET/PUT /attendance`. Everyone starts as present in the app; a later save for the same day replaces
+  the marks (working records, not money; each save writes `attendance.mark` to the audit log). Owners
+  and Managers can mark. An absent tenant's parent can be told with `kind: ABSENCE` (parent only).
+- One-time fee at check-in: property setting `checkInFeePaise` (0 = none), overridable per check-in;
+  written as an EXTRA charge due on the check-in date. Back-dated existing tenants get none by default.

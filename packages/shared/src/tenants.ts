@@ -132,6 +132,8 @@ export const checkInSchema = z.object({
   rentPaise: z.number().int().positive(),
   /** Omit to use the property deposit rule (FR-6.1). */
   depositAgreedPaise: z.number().int().nonnegative().optional(),
+  /** One-time fee at check-in; omit to use the property setting (none for a back-dated existing tenant). */
+  checkInFeePaise: z.number().int().nonnegative().optional(),
   otherOccupants: z.array(z.string().trim().min(1).max(100)).max(5).default([]),
 });
 export type CheckInInput = z.infer<typeof checkInSchema>;

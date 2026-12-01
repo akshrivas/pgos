@@ -33,6 +33,7 @@ export default function AppLayout() {
       <Stack.Screen name="stay/[id]/rent" options={{ title: t('stay.rentTitle') }} />
       <Stack.Screen name="stay/[id]/notice" options={{ title: t('stay.noticeTitle') }} />
       <Stack.Screen name="remind" options={{ title: t('remind.title') }} />
+      <Stack.Screen name="attendance" options={{ title: t('attendance.title') }} />
       <Stack.Screen name="add-charge" options={{ title: t('charge.title') }} />
       <Stack.Screen name="payment-reverse" options={{ title: t('reverse.title') }} />
       <Stack.Screen name="add-expense" options={{ title: t('expense.add') }} />

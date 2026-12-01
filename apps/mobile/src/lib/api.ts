@@ -27,7 +27,7 @@ export function configureApi(next: ApiHooks): void {
 }
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** Client-generated UUID for money and stay creates (FSD §3 Idempotency). */
   idempotencyKey?: string;

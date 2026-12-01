@@ -25,6 +25,7 @@ export const ACTIONS = [
   'team.manage', // invite or remove users, sign out devices
   'audit.viewAll', // managers see own actions only
   'tenant.viewFullId',
+  'attendance.mark', // roll call
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -36,6 +37,7 @@ const MANAGER_ALLOWED: ReadonlySet<Action> = new Set<Action>([
   'payment.record',
   'charge.add',
   'expense.record',
+  'attendance.mark',
 ]);
 
 export function can(role: Role, action: Action): boolean {

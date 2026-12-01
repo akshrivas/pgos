@@ -20,7 +20,13 @@ import { assertPropertyAccess } from '../common/scope';
 import { APP_CONFIG, type AppConfig } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadLedger } from '../tenants/ledger';
-import { toPaise } from '../common/convert';
+import { fromLocalDate, toPaise } from '../common/convert';
+
+/** +919876543210 → +91 98765 43210 */
+function displayPhone(e164: string): string {
+  const m = /^\+91(\d{5})(\d{5})$/.exec(e164);
+  return m ? `+91 ${m[1]} ${m[2]}` : e164;
+}
 
 /** FR-10.1, 10.4: WhatsApp text + wa.me link built on the server; every send is logged. */
 @Injectable()
@@ -46,6 +52,22 @@ export class MessagesService {
       const lang = stay.tenant.language;
       const phone = toGuardian ? stay.tenant.emergencyPhone : stay.tenant.phone;
       const guardian = { guardian_name: guardianSalutation(stay.tenant.emergencyName, lang) };
+
+      if (input.kind === 'ABSENCE') {
+        // Absence notes go to the parent only, for a day the tenant was marked absent.
+        if (!toGuardian || !input.date) throw new ApiError('VALIDATION_FAILED', 'An absence message goes to the parent and needs the date');
+        const mark = await tx.attendanceMark.findUnique({ where: { stayId_date: { stayId: stay.id, date: fromLocalDate(input.date) } } });
+        if (mark?.status !== 'ABSENT') throw new ApiError('VALIDATION_FAILED', 'The tenant was not marked absent on that date');
+        const sender = await tx.user.findUnique({ where: { id: ctx.userId }, select: { phone: true } });
+        const text = renderTemplate(templateFor('ABSENCE_GUARDIAN', lang, overrides), {
+          ...guardian,
+          name,
+          date: formatDisplayDate(input.date),
+          pg_name: stay.property.name,
+          phone: displayPhone(sender?.phone ?? ''),
+        });
+        return { kind: input.kind, to: input.to, text, url: waMeUrl(phone, text), amountPaise: 0 };
+      }
 
       if (input.kind === 'RENT_REMINDER') {
         const text = renderTemplate(templateFor(templateKindFor('RENT_REMINDER', input.to), lang, overrides), {

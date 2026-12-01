@@ -1,6 +1,8 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, ParseUUIDPipe, Post, Put, Query, Res } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
+  attendanceQuerySchema,
+  attendanceSaveSchema,
   auditQuerySchema,
   checkoutSchema,
   expenseCreateSchema,
@@ -9,6 +11,8 @@ import {
   pushTokenSchema,
   reverseSchema,
   settlementPreviewQuerySchema,
+  type AttendanceQuery,
+  type AttendanceSaveInput,
   type AuditQuery,
   type CheckoutInput,
   type ExpenseCreateInput,
@@ -27,6 +31,7 @@ import { ZodPipe } from '../common/zod.pipe';
 import { APP_CONFIG, type AppConfig } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActivityService } from './activity.service';
+import { AttendanceService } from './attendance.service';
 import { CheckoutService } from './checkout.service';
 import { ExpensesService } from './expenses.service';
 import { NightSummaryService, PUSH_SENDER, type PushSender } from './night-summary.service';
@@ -51,10 +56,23 @@ export class OperationsController {
     private readonly checkout: CheckoutService,
     private readonly reports: ReportsService,
     private readonly activity: ActivityService,
+    private readonly attendance: AttendanceService,
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
+
+  // ── Attendance (roll call) ──
+  @Get('attendance')
+  getAttendance(@Org() ctx: OrgContext, @Query(new ZodPipe(attendanceQuerySchema)) q: AttendanceQuery) {
+    return this.attendance.get(ctx, q);
+  }
+
+  @Can('attendance.mark')
+  @Put('attendance')
+  saveAttendance(@Org() ctx: OrgContext, @Body(new ZodPipe(attendanceSaveSchema)) body: AttendanceSaveInput) {
+    return this.attendance.save(ctx, body);
+  }
 
   // ── Expenses (FR-7) ──
   @Can('expense.record')

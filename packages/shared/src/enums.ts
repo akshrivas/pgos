@@ -69,8 +69,12 @@ export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 export const EXPENSE_STATUSES = ['APPROVED', 'NEEDS_APPROVAL', 'REJECTED'] as const;
 export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
 
-export const MESSAGE_KINDS = ['RENT_REMINDER', 'RECEIPT', 'VACANCY_SHARE', 'SETTLEMENT'] as const;
+export const MESSAGE_KINDS = ['RENT_REMINDER', 'RECEIPT', 'VACANCY_SHARE', 'SETTLEMENT', 'ABSENCE'] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
+
+/** Roll call (attendance): one mark per stay per day. */
+export const ATTENDANCE_STATUSES = ['PRESENT', 'ABSENT', 'LEAVE'] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 
 export const MESSAGE_CHANNELS = ['WA_LINK'] as const;
 export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];

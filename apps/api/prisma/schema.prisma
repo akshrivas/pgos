@@ -115,6 +115,13 @@ enum MessageKind {
   RECEIPT
   VACANCY_SHARE
   SETTLEMENT
+  ABSENCE
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LEAVE
 }
 
 enum MessageChannel {
@@ -357,12 +364,13 @@ model Stay {
   createdAt            DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  property       Property         @relation(fields: [propertyId], references: [id], onDelete: Restrict)
-  allocations    StayAllocation[]
-  charges        Charge[]
-  payments       Payment[]
-  depositEntries DepositEntry[]
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  property        Property         @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  allocations     StayAllocation[]
+  charges         Charge[]
+  payments        Payment[]
+  depositEntries  DepositEntry[]
+  attendanceMarks AttendanceMark[]
 
   @@index([orgId, status])
   @@index([propertyId, status])
@@ -532,6 +540,24 @@ model ReceiptCounter {
 }
 
 // ── Support ────────────────────────────────────────────────────────────────
+
+/// Roll call: one mark per stay per day. A later save for the same day replaces the mark.
+model AttendanceMark {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId      String           @map("org_id") @db.Uuid
+  propertyId String           @map("property_id") @db.Uuid
+  stayId     String           @map("stay_id") @db.Uuid
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  markedBy   String           @map("marked_by") @db.Uuid
+  markedAt   DateTime         @default(now()) @map("marked_at") @db.Timestamptz(3)
+
+  stay Stay @relation(fields: [stayId], references: [id], onDelete: Restrict)
+
+  @@unique([stayId, date])
+  @@index([propertyId, date])
+  @@map("attendance_marks")
+}
 
 model MessageLog {
   id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

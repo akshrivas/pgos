@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isLocalDate } from './dates';
-import { EXPENSE_CATEGORIES, USER_PAYMENT_METHODS } from './enums';
+import { ATTENDANCE_STATUSES, EXPENSE_CATEGORIES, USER_PAYMENT_METHODS } from './enums';
 
 /** Expenses (FSD §5.7), check-out (§5.3 FR-3.8, §6.5), reports (§5.9), activity (§5.11). */
 
@@ -68,3 +68,18 @@ export function shiftMonth(m: string, delta: number): string {
   const idx = y * 12 + (mo - 1) + delta;
   return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}`;
 }
+
+// ── Attendance / roll call ───────────────────────────────────────────────
+export const attendanceQuerySchema = z.object({
+  propertyId: z.string().uuid(),
+  date: z.string().refine(isLocalDate, { message: 'DATE_INVALID' }),
+});
+export type AttendanceQuery = z.infer<typeof attendanceQuerySchema>;
+
+export const attendanceSaveSchema = attendanceQuerySchema.extend({
+  marks: z
+    .array(z.object({ stayId: z.string().uuid(), status: z.enum(ATTENDANCE_STATUSES) }))
+    .min(1)
+    .max(1000),
+});
+export type AttendanceSaveInput = z.infer<typeof attendanceSaveSchema>;

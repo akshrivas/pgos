@@ -45,16 +45,18 @@ export const paymentListQuerySchema = z.object({
 export type PaymentListQuery = z.infer<typeof paymentListQuerySchema>;
 
 export const messageComposeSchema = z.object({
-  kind: z.enum(['RENT_REMINDER', 'RECEIPT']),
+  kind: z.enum(['RENT_REMINDER', 'RECEIPT', 'ABSENCE']),
   stayId: z.string().uuid(),
   paymentId: z.string().uuid().optional(),
+  /** ABSENCE: the roll-call date the tenant was absent. */
+  date: localDate.optional(),
   /** GUARDIAN sends to the parent's number (the tenant's emergency contact). */
   to: z.enum(MESSAGE_RECIPIENTS).default('TENANT'),
 });
 export type MessageComposeInput = z.infer<typeof messageComposeSchema>;
 
 export const messageLogSchema = z.object({
-  kind: z.enum(['RENT_REMINDER', 'RECEIPT', 'VACANCY_SHARE', 'SETTLEMENT']),
+  kind: z.enum(['RENT_REMINDER', 'RECEIPT', 'VACANCY_SHARE', 'SETTLEMENT', 'ABSENCE']),
   stayId: z.string().uuid().optional(),
   propertyId: z.string().uuid().optional(),
 });
