@@ -13,7 +13,7 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:reset": "prisma migrate reset --force",
     "prisma:generate": "prisma generate",
-    "vercel-build": "prisma generate && DATABASE_URL=${DATABASE_URL_UNPOOLED:-$DATABASE_URL} prisma migrate deploy && tsc -p tsconfig.build.json"
+    "vercel-build": "prisma generate && if [ \"$VERCEL_ENV\" = \"production\" ] || [ -z \"$VERCEL_ENV\" ]; then DATABASE_URL=${DATABASE_URL_UNPOOLED:-$DATABASE_URL} prisma migrate deploy; else echo \"Skipping migrations outside production (VERCEL_ENV=$VERCEL_ENV)\"; fi && tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",

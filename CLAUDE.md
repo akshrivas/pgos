@@ -60,6 +60,9 @@ Hand-written SQL (RLS, triggers, partial indexes) lives in migrations, not the s
 
 `main` is the integration branch; `release` is production (Vercel production branch, EAS builds).
 Never push to `release` unless asked to release; fast-forward it from a tested `main`.
+Vercel preview deployments share the production database (same env vars), so `vercel-build`
+runs `prisma migrate deploy` only when `VERCEL_ENV=production`. Previews still read and write
+live data until a separate preview database is set up.
 
 ## Decisions taken where the FSD was silent
 
