@@ -137,7 +137,7 @@ export default function Checkout() {
                     placeholderTextColor={colors.ink.faint}
                     value={d.note}
                     onChangeText={(note) => setDed(i, { note })}
-                    className="min-h-11 flex-[2] rounded-xl border border-line-strong px-3 text-[15px] text-ink"
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-line-strong px-3 text-[15px] text-ink"
                     style={{ fontFamily: 'Inter_500Medium', outlineStyle: 'none' } as object}
                   />
                   <TextInput
@@ -147,7 +147,7 @@ export default function Checkout() {
                     keyboardType="number-pad"
                     value={d.amount}
                     onChangeText={(amount) => setDed(i, { amount })}
-                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-line-strong px-3 text-right text-[15px] text-ink"
+                    className="min-h-11 w-28 rounded-xl border border-line-strong px-3 text-right text-[15px] text-ink"
                     style={{ fontFamily: 'Inter_600SemiBold', outlineStyle: 'none' } as object}
                   />
                 </View>
