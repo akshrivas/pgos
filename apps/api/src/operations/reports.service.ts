@@ -16,7 +16,7 @@ import type { OrgContext } from '../common/auth.context';
 import { fromLocalDate, toPaise } from '../common/convert';
 import { assertPropertyAccess, propertyScope } from '../common/scope';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
-import { loadLedger } from '../tenants/ledger';
+import { loadLedgers } from '../tenants/ledger';
 
 /** FR-9.1–9.4 reports. Managers see collections and dues only (§2): no expenses or profit. */
 @Injectable()
@@ -41,8 +41,9 @@ export class ReportsService {
         tx.stay.findMany({ where: { propertyId: scope, status: { in: ['ACTIVE', 'NOTICE', 'CLOSED'] } }, select: { id: true, status: true } }),
       ]);
       let outstanding = 0;
+      const ledgers = await loadLedgers(tx, stays.map((s) => s.id));
       for (const s of stays) {
-        const { state } = await loadLedger(tx, s.id);
+        const { state } = ledgers.get(s.id)!;
         outstanding += state.duesPaise;
       }
       const billedTotal = billed.reduce((s, b) => s + toPaise(b._sum.amountPaise ?? 0n), 0);

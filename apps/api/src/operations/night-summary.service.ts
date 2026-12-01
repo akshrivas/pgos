@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { addDays, formatINR, istStartOfDay, todayIST, type LocalDate } from '@pgos/shared';
 import { fromLocalDate, toPaise } from '../common/convert';
 import { PrismaService } from '../prisma/prisma.service';
-import { loadLedger } from '../tenants/ledger';
+import { loadLedgers } from '../tenants/ledger';
 
 export interface PushMessage {
   to: string;
@@ -55,8 +55,9 @@ export class NightSummaryService {
       const stays = await tx.stay.findMany({ where: { status: { in: ['ACTIVE', 'NOTICE'] } }, select: { id: true } });
       let dueTomorrowCount = 0;
       let dueTomorrowPaise = 0;
+      const ledgers = await loadLedgers(tx, stays.map((s) => s.id), today);
       for (const s of stays) {
-        const { state } = await loadLedger(tx, s.id, today);
+        const { state } = ledgers.get(s.id)!;
         const due = state.charges.filter((c) => c.dueDate === tomorrow && c.outstandingPaise > 0).reduce((sum, c) => sum + c.outstandingPaise, 0);
         if (due > 0) {
           dueTomorrowCount++;

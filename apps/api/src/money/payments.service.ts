@@ -30,7 +30,7 @@ import { runIdempotent, type IdempotencyContext } from '../common/idempotency';
 import { assertPropertyAccess, propertyScope } from '../common/scope';
 import { APP_CONFIG, type AppConfig } from '../config';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
-import { loadLedger } from '../tenants/ledger';
+import { loadLedger, loadLedgers } from '../tenants/ledger';
 import { nextReceiptNo, syncAllocations } from './allocations';
 
 export function serializePayment(p: Payment & { receivedByUser?: { name: string | null } | null }) {
@@ -330,8 +330,9 @@ export class PaymentsService {
       });
       const lastReminder = new Map(reminders.map((r) => [r.stayId, r._max.createdAt]));
       const rows = [];
+      const ledgers = await loadLedgers(tx, stays.map((s) => s.id), today);
       for (const s of stays) {
-        const { state } = await loadLedger(tx, s.id, today);
+        const { state } = ledgers.get(s.id)!;
         if (state.duesPaise <= 0) continue;
         const alloc = s.allocations[0];
         rows.push({

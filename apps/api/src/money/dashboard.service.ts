@@ -5,7 +5,7 @@ import type { OrgContext } from '../common/auth.context';
 import { fromLocalDate, toPaise } from '../common/convert';
 import { assertPropertyAccess, propertyScope } from '../common/scope';
 import { PrismaService } from '../prisma/prisma.service';
-import { loadLedger } from '../tenants/ledger';
+import { loadLedgers } from '../tenants/ledger';
 
 /**
  * GET /dashboard/today (FR-8.1, 8.2): money this month and today's actions.
@@ -42,8 +42,9 @@ export class DashboardService {
       let dueToday = 0;
       let overdueCount = 0;
       let overdueAmount = 0;
+      const ledgers = await loadLedgers(tx, stays.map((s) => s.id), today);
       for (const s of stays) {
-        const { state } = await loadLedger(tx, s.id, today);
+        const { state } = ledgers.get(s.id)!;
         pending += state.duesPaise;
         if (state.duesPaise > 0) {
           if (state.overduePaise > 0 || state.oldestDueDate === today) {

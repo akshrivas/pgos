@@ -4,13 +4,9 @@ import type { Charge, Payment } from '@prisma/client';
 import { toLocalDate, toPaise } from '../common/convert';
 import type { Tx } from '../prisma/prisma.service';
 
-/** Load a stay's charges and payments and replay them (FSD §6.2). */
-export async function loadLedger(tx: Tx, stayId: string, today = clockToday()): Promise<{ state: LedgerState; charges: Charge[]; payments: Payment[] }> {
-  const [charges, payments] = await Promise.all([
-    tx.charge.findMany({ where: { stayId }, orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }] }),
-    tx.payment.findMany({ where: { stayId }, orderBy: { receivedAt: 'asc' } }),
-  ]);
-  const state = replayLedger(
+/** Replay one stay's charges and payments (FSD §6.2). Rows must be in ledger order (see the queries below). */
+function replay(charges: Charge[], payments: Payment[], today: string): LedgerState {
+  return replayLedger(
     charges.map((c) => ({
       id: c.id,
       kind: c.kind,
@@ -28,7 +24,38 @@ export async function loadLedger(tx: Tx, stayId: string, today = clockToday()): 
     })),
     today,
   );
-  return { state, charges, payments };
+}
+
+const CHARGE_ORDER = [{ dueDate: 'asc' as const }, { createdAt: 'asc' as const }];
+const PAYMENT_ORDER = { receivedAt: 'asc' as const };
+
+/** Load a stay's charges and payments and replay them (FSD §6.2). */
+export async function loadLedger(tx: Tx, stayId: string, today = clockToday()): Promise<{ state: LedgerState; charges: Charge[]; payments: Payment[] }> {
+  const charges = await tx.charge.findMany({ where: { stayId }, orderBy: CHARGE_ORDER });
+  const payments = await tx.payment.findMany({ where: { stayId }, orderBy: PAYMENT_ORDER });
+  return { state: replay(charges, payments, today), charges, payments };
+}
+
+/**
+ * The same replay for many stays with two queries in all (lists, dashboard, reports), instead of
+ * two per stay: every query is a round trip to the database.
+ */
+export async function loadLedgers(tx: Tx, stayIds: readonly string[], today = clockToday()): Promise<Map<string, { state: LedgerState; charges: Charge[]; payments: Payment[] }>> {
+  const out = new Map<string, { state: LedgerState; charges: Charge[]; payments: Payment[] }>();
+  if (stayIds.length === 0) return out;
+  const ids = [...new Set(stayIds)];
+  const charges = await tx.charge.findMany({ where: { stayId: { in: ids } }, orderBy: CHARGE_ORDER });
+  const payments = await tx.payment.findMany({ where: { stayId: { in: ids } }, orderBy: PAYMENT_ORDER });
+  const chargesBy = new Map<string, Charge[]>(ids.map((id) => [id, []]));
+  const paymentsBy = new Map<string, Payment[]>(ids.map((id) => [id, []]));
+  for (const c of charges) chargesBy.get(c.stayId)!.push(c);
+  for (const p of payments) paymentsBy.get(p.stayId)!.push(p);
+  for (const id of ids) {
+    const c = chargesBy.get(id)!;
+    const p = paymentsBy.get(id)!;
+    out.set(id, { state: replay(c, p, today), charges: c, payments: p });
+  }
+  return out;
 }
 
 /** Balances for many stays at once (tenant list): Σ charges − Σ DUES payments. */
