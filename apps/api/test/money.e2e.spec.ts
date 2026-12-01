@@ -181,6 +181,24 @@ describe('FR-4 / FR-5 / FR-6 money core', () => {
     expect(ledger.body.duesPaise).toBe(rupees(7000));
   });
 
+  it('§6.3 an existing tenant entered with rent already overdue gets the full grace period from the day of entry', async () => {
+    const { owner, h, room, tenantId } = await setup({ graceDays: 3, lateFee: { type: 'FLAT', amountPaise: rupees(200) } });
+    // Checked in 40 days ago: the current period's due date is already past when the owner enters it.
+    const res = await t
+      .http()
+      .post('/v1/stays')
+      .set(h)
+      .set('Idempotency-Key', randomUUID())
+      .send({ tenantId, roomId: room.id, bedId: room.beds[0].id, checkInDate: addDays(today, -40), rentPaise: rupees(7000) })
+      .expect(201);
+    expect(res.body.firstCharge.dueDate < today).toBe(true);
+    const jobs = t.app.get(JobsService);
+    expect((await jobs.runDaily(today)).lateFees).toBe(0);
+    expect((await jobs.runDaily(addDays(today, 3))).lateFees).toBe(0);
+    expect((await jobs.runDaily(addDays(today, 4))).lateFees).toBe(1);
+    void owner;
+  });
+
   it('per-day late fee grows by reversal and re-creation until the cap', async () => {
     const { owner, h, room, tenantId } = await setup({ graceDays: 0, lateFee: { type: 'PER_DAY', perDayPaise: rupees(50), capPaise: rupees(120) } });
     await checkIn(h, tenantId, room.id, room.beds[0].id);

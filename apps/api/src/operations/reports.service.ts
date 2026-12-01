@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Injectable } from '@nestjs/common';
 import {
   addDays,
@@ -96,7 +97,7 @@ export class ReportsService {
     return this.prisma.withOrg(ctx.orgId, async (tx) => {
       const beds = await tx.bed.findMany({ where: { room: { propertyId: scope, status: 'ACTIVE' } }, select: { id: true, roomId: true, status: true } });
       const allocations = await tx.stayAllocation.findMany({ where: { room: { propertyId: scope } }, select: { roomId: true, bedId: true, startDate: true, endDate: true } });
-      const today = todayIST();
+      const today = clockToday();
       const months = [];
       for (let i = 5; i >= 0; i--) {
         const m = shiftMonth(today.slice(0, 7), -i);

@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import type { LocalDate } from '@pgos/shared';
 import { todayIST } from '@pgos/shared';
 import { fromPaise } from '../common/convert';
@@ -9,7 +10,7 @@ import { loadLedger } from '../tenants/ledger';
  * rewritten whenever a stay's charges or payments change, inside the same
  * transaction, so it never drifts from the ledger.
  */
-export async function syncAllocations(tx: Tx, orgId: string, stayId: string, today: LocalDate = todayIST()) {
+export async function syncAllocations(tx: Tx, orgId: string, stayId: string, today: LocalDate = clockToday()) {
   const ledger = await loadLedger(tx, stayId, today);
   const paymentIds = ledger.payments.map((p) => p.id);
   if (paymentIds.length) await tx.paymentAllocation.deleteMany({ where: { paymentId: { in: paymentIds } } });

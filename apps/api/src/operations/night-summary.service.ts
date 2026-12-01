@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Injectable, Logger } from '@nestjs/common';
 import { addDays, formatINR, istStartOfDay, todayIST, type LocalDate } from '@pgos/shared';
 import { fromLocalDate, toPaise } from '../common/convert';
@@ -36,7 +37,7 @@ export class NightSummaryService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async build(orgId: string, today: LocalDate = todayIST()) {
+  async build(orgId: string, today: LocalDate = clockToday()) {
     return this.prisma.withOrg(orgId, async (tx) => {
       const from = istStartOfDay(today);
       const to = istStartOfDay(addDays(today, 1));
@@ -85,7 +86,7 @@ export class NightSummaryService {
   }
 
   /** Cron entry point: one push per Owner device with a token. */
-  async run(send: PushSender, today: LocalDate = todayIST()) {
+  async run(send: PushSender, today: LocalDate = clockToday()) {
     const owners = await this.prisma.asSystem((tx) => tx.membership.findMany({ where: { role: 'OWNER' }, select: { orgId: true, userId: true } }));
     let sent = 0;
     for (const o of owners) {

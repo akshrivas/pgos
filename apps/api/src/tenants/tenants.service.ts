@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Injectable } from '@nestjs/common';
 import {
   depositBalance,
@@ -117,7 +118,7 @@ export class TenantsService {
       const existing = await tx.tenant.findFirst({ where: { phone: input.phone } });
       if (existing) throw new ApiError('TENANT_EXISTS', 'A tenant with this phone already exists', { tenantId: existing.id, name: existing.name });
       const { id, ...fields } = input;
-      const tenant = await tx.tenant.create({ data: { orgId: ctx.orgId, ...fields, ...this.idData(id, new Date()) } });
+      const tenant = await tx.tenant.create({ data: { orgId: ctx.orgId, ...fields, ...this.idData(id, now()) } });
       await this.audit.write(tx, ctx, { action: 'tenant.create', entity: 'tenants', entityId: tenant.id, after: { ...this.serializeTenant(tenant) } });
       return this.serializeTenant(tenant);
     });
@@ -131,7 +132,7 @@ export class TenantsService {
         if (clash) throw new ApiError('TENANT_EXISTS', 'Another tenant has this phone', { tenantId: clash.id, name: clash.name });
       }
       const { id, ...fields } = input;
-      const after = await tx.tenant.update({ where: { id: tenantId }, data: { ...fields, ...this.idData(id, new Date()) } });
+      const after = await tx.tenant.update({ where: { id: tenantId }, data: { ...fields, ...this.idData(id, now()) } });
       await this.audit.write(tx, ctx, {
         action: 'tenant.update',
         entity: 'tenants',

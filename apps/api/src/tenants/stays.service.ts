@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Injectable } from '@nestjs/common';
 import {
   addDays,
@@ -91,7 +92,7 @@ export class StaysService {
    * FR-3.3: creates the stay, the allocation and the first rent charge
    * (FR-4.2) in one transaction, at most once per Idempotency-Key.
    */
-  async checkIn(ctx: OrgContext, input: CheckInInput, idem: IdempotencyContext, today: LocalDate = todayIST()) {
+  async checkIn(ctx: OrgContext, input: CheckInInput, idem: IdempotencyContext, today: LocalDate = clockToday()) {
     if (input.checkInDate > addDays(today, 30)) throw new ApiError('DATE_INVALID', 'Check-in can be at most 30 days ahead');
     return this.prisma
       .withOrg(ctx.orgId, (tx) =>
@@ -141,6 +142,8 @@ export class StaysService {
               amountPaise: fromPaise(plan.amountPaise),
               note: plan.backdated ? 'Billing starts from the current period (existing tenant)' : null,
               createdBy: ctx.userId,
+              // Business time of entry: the late-fee grace period never starts before this.
+              createdAt: now(),
             },
           });
           await this.audit.write(tx, ctx, {
@@ -179,7 +182,7 @@ export class StaysService {
    * charged period, the difference for the remaining days is added (EXTRA) or
    * given back (partial reversal of the RENT charge) so the ledger stays exact.
    */
-  async transfer(ctx: OrgContext, stayId: string, input: TransferInput, today: LocalDate = todayIST()) {
+  async transfer(ctx: OrgContext, stayId: string, input: TransferInput, today: LocalDate = clockToday()) {
     return this.prisma
       .withOrg(ctx.orgId, async (tx) => {
         const { stay, open } = await this.getActiveStay(tx, ctx, stayId);

@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   formatDisplayDate,
@@ -43,7 +44,7 @@ export class MessagesService {
         const text = renderTemplate(templateFor('RENT_REMINDER', lang, overrides), {
           name,
           amount: formatINR(state.duesPaise),
-          due_date: formatDisplayDate(state.oldestDueDate ?? todayIST()),
+          due_date: formatDisplayDate(state.oldestDueDate ?? clockToday()),
           upi_id: stay.property.upiId ?? '',
           pg_name: stay.property.name,
         });

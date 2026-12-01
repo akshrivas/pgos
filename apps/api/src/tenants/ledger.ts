@@ -1,10 +1,11 @@
+import { now, today as clockToday } from '../common/clock';
 import { replayLedger, todayIST, type LedgerState } from '@pgos/shared';
 import type { Charge, Payment } from '@prisma/client';
 import { toLocalDate, toPaise } from '../common/convert';
 import type { Tx } from '../prisma/prisma.service';
 
 /** Load a stay's charges and payments and replay them (FSD §6.2). */
-export async function loadLedger(tx: Tx, stayId: string, today = todayIST()): Promise<{ state: LedgerState; charges: Charge[]; payments: Payment[] }> {
+export async function loadLedger(tx: Tx, stayId: string, today = clockToday()): Promise<{ state: LedgerState; charges: Charge[]; payments: Payment[] }> {
   const [charges, payments] = await Promise.all([
     tx.charge.findMany({ where: { stayId }, orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }] }),
     tx.payment.findMany({ where: { stayId }, orderBy: { receivedAt: 'asc' } }),

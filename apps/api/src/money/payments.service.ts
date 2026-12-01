@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   can,
@@ -72,13 +73,13 @@ export class PaymentsService {
    * DEPOSIT payments go to the deposit ledger (FR-6.2).
    */
   async create(ctx: OrgContext, input: PaymentCreateInput, idem: IdempotencyContext) {
-    const today = todayIST();
+    const today = clockToday();
     if (input.receivedOn && input.receivedOn > today) throw new ApiError('DATE_INVALID', 'A payment cannot be in the future');
     return this.prisma.withOrg(ctx.orgId, (tx) =>
       runIdempotent(tx, ctx.orgId, idem, async () => {
         const stay = await this.getStay(tx, ctx, input.stayId);
         const receiptNo = formatReceiptNo(stay.property.receiptPrefix, await nextReceiptNo(tx, stay.propertyId));
-        const receivedAt = input.receivedOn && input.receivedOn !== today ? new Date(istStartOfDay(input.receivedOn).getTime() + 12 * 3600_000) : new Date();
+        const receivedAt = input.receivedOn && input.receivedOn !== today ? new Date(istStartOfDay(input.receivedOn).getTime() + 12 * 3600_000) : now();
         const payment = await tx.payment.create({
           data: {
             orgId: ctx.orgId,
@@ -148,7 +149,7 @@ export class PaymentsService {
           amountPaise: -original.amountPaise,
           method: original.method,
           purpose: original.purpose,
-          receivedAt: new Date(),
+          receivedAt: now(),
           receivedBy: ctx.userId,
           reversesPaymentId: original.id,
           reason: input.reason,
@@ -293,7 +294,7 @@ export class PaymentsService {
   /** FR-9.2 dues list: every stay with something owed, oldest due date first. */
   async dues(ctx: OrgContext, propertyId?: string) {
     if (propertyId) assertPropertyAccess(ctx, propertyId);
-    const today = todayIST();
+    const today = clockToday();
     return this.prisma.withOrg(ctx.orgId, async (tx) => {
       const stays = await tx.stay.findMany({
         where: { propertyId: propertyId ?? propertyScope(ctx), OR: [{ status: { in: ['ACTIVE', 'NOTICE'] } }, { status: 'CLOSED' }] },

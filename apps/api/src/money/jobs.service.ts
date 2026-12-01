@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   periodsToGenerate,
@@ -7,6 +8,8 @@ import {
   lateFeeRuleSchema,
   todayIST,
   dueDateFor,
+  maxDate,
+  toISTDate,
   type LocalDate,
 } from '@pgos/shared';
 import { Prisma } from '@prisma/client';
@@ -35,7 +38,7 @@ export class JobsService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async runDaily(today: LocalDate = todayIST()): Promise<DailyRunResult> {
+  async runDaily(today: LocalDate = clockToday()): Promise<DailyRunResult> {
     const stays = await this.prisma.asSystem((tx) => tx.stay.findMany({ where: { status: { in: ['ACTIVE', 'NOTICE'] } }, select: { id: true } }));
     const result: DailyRunResult = { date: today, staysChecked: stays.length, rentCharges: 0, lateFees: 0, errors: [] };
     for (const { id } of stays) {
@@ -95,6 +98,9 @@ export class JobsService {
     if (rule.type !== 'OFF') {
       const { state } = await loadLedger(tx, stayId, today);
       const lateFeeRows = await tx.charge.findMany({ where: { stayId, kind: 'LATE_FEE' } });
+      // A rent charge that was already past due when it was entered (an existing tenant added
+      // during activation) gets its full grace period from the day it was entered.
+      const enteredOn = new Map((await tx.charge.findMany({ where: { stayId, kind: 'RENT' }, select: { id: true, createdAt: true } })).map((r) => [r.id, toISTDate(r.createdAt)]));
       for (const c of state.charges.filter((x) => x.kind === 'RENT' && x.outstandingPaise > 0)) {
         const feesForRent = lateFeeRows.filter((f) => f.sourceChargeId === c.id);
         const originals = feesForRent.filter((f) => !f.reversesChargeId);
@@ -104,7 +110,7 @@ export class JobsService {
         const action = planLateFee({
           rule,
           graceDays: settings.graceDays,
-          rentDueDate: c.dueDate,
+          rentDueDate: maxDate(c.dueDate, enteredOn.get(c.id) ?? c.dueDate),
           rentOutstandingPaise: c.outstandingPaise,
           existing: live ? { chargeId: live.id, amountPaise: toPaise(live.amountPaise) } : null,
           waived,

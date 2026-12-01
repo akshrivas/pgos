@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Injectable } from '@nestjs/common';
 import {
   depositBalance,
@@ -80,7 +81,7 @@ export class CheckoutService {
 
   /** POST /stays/:id/checkout (Owner approves the refund, §2). */
   async checkout(ctx: OrgContext, stayId: string, input: CheckoutInput, idem: IdempotencyContext) {
-    if (input.checkoutDate > todayIST()) throw new ApiError('DATE_INVALID', 'Check-out cannot be in the future');
+    if (input.checkoutDate > clockToday()) throw new ApiError('DATE_INVALID', 'Check-out cannot be in the future');
     return this.prisma.withOrg(ctx.orgId, (tx) =>
       runIdempotent(tx, ctx.orgId, idem, async () => {
         const stay = await this.load(tx, ctx, stayId);
@@ -116,7 +117,7 @@ export class CheckoutService {
               amountPaise: fromPaise(plan.depositAdjustPaise),
               method: 'DEPOSIT_ADJUST',
               purpose: 'DUES',
-              receivedAt: new Date(),
+              receivedAt: now(),
               receivedBy: ctx.userId,
               clientUuid: crypto.randomUUID(),
             },

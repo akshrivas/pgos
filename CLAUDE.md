@@ -111,6 +111,13 @@ live data until a separate preview database is set up.
   30 s. Server refusals are kept as failed for the user to discard. Entries are only sent while
   their own organisation is signed in. Mutations use `networkMode: 'always'` so TanStack Query
   never pauses them.
+- Late fees: the grace period runs from the later of the due date and the day the rent charge was
+  entered, so tenants added during activation with rent already due are not fined on day one.
+- Business time comes from `apps/api/src/common/clock.ts` (`now()`, `today()`); tests set
+  `PGOS_TEST_NOW` (only honoured when NODE_ENV=test). Auth/OTP/token expiry use the real clock.
+- `apps/api/test/pilot-simulation.e2e.spec.ts` runs a 20-bed PG for ~10 weeks day by day and checks
+  every invariant and the monthly report against an independent model. Keep it passing; run with
+  `SIM_REPORT=docs/pilot-simulation-report.md` to refresh the log.
 - Message templates (FR-10.5) live in `organizations.settings.messageTemplates` keyed
   `KIND.lang`; reminders, receipts and settlements all read the overrides. Unknown placeholders
   are rejected.

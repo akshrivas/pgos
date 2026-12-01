@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Injectable } from '@nestjs/common';
 import { depositBalance, istStartOfDay, monthBounds, todayIST, addDays } from '@pgos/shared';
 import type { OrgContext } from '../common/auth.context';
@@ -16,7 +17,7 @@ export class DashboardService {
 
   async today(ctx: OrgContext, propertyId?: string) {
     if (propertyId) assertPropertyAccess(ctx, propertyId);
-    const today = todayIST();
+    const today = clockToday();
     const { start, end } = monthBounds(today);
     const scope = propertyId ?? propertyScope(ctx);
     return this.prisma.withOrg(ctx.orgId, async (tx) => {

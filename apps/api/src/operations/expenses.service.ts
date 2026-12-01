@@ -1,3 +1,4 @@
+import { now, today as clockToday } from '../common/clock';
 import { Injectable } from '@nestjs/common';
 import { expenseNeedsApproval, monthRange, type ExpenseCreateInput, type ExpenseListQuery, type ReverseInput } from '@pgos/shared';
 import type { Expense } from '@prisma/client';
@@ -52,7 +53,7 @@ export class ExpensesService {
             note: input.note ?? null,
             status,
             approvedBy: status === 'APPROVED' ? ctx.userId : null,
-            approvedAt: status === 'APPROVED' ? new Date() : null,
+            approvedAt: status === 'APPROVED' ? now() : null,
             clientUuid: idem.key,
             createdBy: ctx.userId,
           },
@@ -105,7 +106,7 @@ export class ExpensesService {
       if (before.status !== 'NEEDS_APPROVAL') throw new ApiError('EXPENSE_NOT_PENDING', 'This expense is not waiting for approval');
       const after = await tx.expense.update({
         where: { id },
-        data: { status: approve ? 'APPROVED' : 'REJECTED', approvedBy: ctx.userId, approvedAt: new Date() },
+        data: { status: approve ? 'APPROVED' : 'REJECTED', approvedBy: ctx.userId, approvedAt: now() },
       });
       await this.audit.write(tx, ctx, { action: approve ? 'expense.approve' : 'expense.reject', entity: 'expenses', entityId: id, before: serializeExpense(before), after: serializeExpense(after) });
       return serializeExpense(after);
@@ -136,7 +137,7 @@ export class ExpensesService {
           clientUuid: crypto.randomUUID(),
           createdBy: ctx.userId,
           approvedBy: ctx.userId,
-          approvedAt: new Date(),
+          approvedAt: now(),
         },
       });
       await this.audit.write(tx, ctx, { action: 'expense.reverse', entity: 'expenses', entityId: id, before: serializeExpense(original), after: { reversalId: reversal.id, reason: input.reason } });
