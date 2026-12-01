@@ -1,7 +1,7 @@
 import { formatINR } from '@pgos/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { BellRing, CheckCheck, ChevronRight, MessageCircle } from 'lucide-react-native';
+import { BellRing, CheckCheck, ChevronRight, MessageCircle, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -76,6 +76,24 @@ export default function RemindAll() {
           }
         }}
       />
+      {d.hasGuardian ? (
+        <Button
+          variant="secondary"
+          icon={Users}
+          title={t('remind.openParent')}
+          disabled={busy}
+          onPress={async () => {
+            setBusy(true);
+            try {
+              await sendReminder(d.stayId, 'GUARDIAN');
+              setSent((s) => s + 1);
+              next();
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      ) : null}
       <Button variant="ghost" icon={ChevronRight} title={t('remind.skip')} onPress={next} />
       <View className="mt-6 items-center">
         <IconTile icon={BellRing} tone="ink" size={36} />

@@ -121,3 +121,7 @@ live data until a separate preview database is set up.
 - Message templates (FR-10.5) live in `organizations.settings.messageTemplates` keyed
   `KIND.lang`; reminders, receipts and settlements all read the overrides. Unknown placeholders
   are rejected.
+- Parent messages (Kota hostels, where parents pay): the tenant's emergency contact doubles as the parent.
+  `POST /messages/compose` takes `to: TENANT | GUARDIAN`; a payment returns `whatsappGuardian` when the
+  tenant has a parent number. Parent texts use the `RECEIPT_GUARDIAN` / `RENT_REMINDER_GUARDIAN` templates
+  (`{guardian_name}`, the tenant's full name). The message log keeps the RECEIPT / RENT_REMINDER kind.

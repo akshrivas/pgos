@@ -102,6 +102,9 @@ export default function NewTenant() {
         </View>
         <Field label={t('tenant.name')} value={draft.name} onChangeText={(v) => set('name', v)} autoComplete="name" placeholder="Ravi Kumar" error={tr(errors.name)} />
         <Field label={t('tenant.phone')} prefix="+91" keyboardType="phone-pad" value={draft.phone} onChangeText={(v) => set('phone', v)} placeholder="98765 43210" error={tr(errors.phone)} />
+        {/* Parents get receipts and reminders on WhatsApp (hostels where parents pay), so these stay visible. */}
+        <Field label={t('tenant.emergencyName')} value={draft.emergencyName} onChangeText={(v) => set('emergencyName', v)} />
+        <Field label={t('tenant.emergencyPhone')} prefix="+91" keyboardType="phone-pad" value={draft.emergencyPhone} onChangeText={(v) => set('emergencyPhone', v)} error={tr(errors.emergencyPhone)} />
         <Pressable onPress={() => setShowMore((s) => !s)} className="min-h-11 flex-row items-center">
           <T w="semibold" className="text-sm text-brand">
             {t('tenant.more')}
@@ -113,8 +116,6 @@ export default function NewTenant() {
             <Field label={t('tenant.altPhone')} prefix="+91" keyboardType="phone-pad" value={draft.altPhone} onChangeText={(v) => set('altPhone', v)} error={tr(errors.altPhone)} />
             <Field label={t('tenant.occupation')} value={draft.occupation} onChangeText={(v) => set('occupation', v)} placeholder="Software engineer" />
             <Field label={t('tenant.homeAddress')} value={draft.homeAddress} onChangeText={(v) => set('homeAddress', v)} />
-            <Field label={t('tenant.emergencyName')} value={draft.emergencyName} onChangeText={(v) => set('emergencyName', v)} />
-            <Field label={t('tenant.emergencyPhone')} prefix="+91" keyboardType="phone-pad" value={draft.emergencyPhone} onChangeText={(v) => set('emergencyPhone', v)} error={tr(errors.emergencyPhone)} />
             <Field label={t('tenant.notes')} value={draft.notes} onChangeText={(v) => set('notes', v)} multiline />
           </View>
         ) : null}

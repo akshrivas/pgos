@@ -172,6 +172,8 @@ export interface DueRow {
   tenantId: string;
   tenantName: string;
   phone: string;
+  /** The tenant has a parent's number: receipts and reminders can go to the parent. */
+  hasGuardian: boolean;
   propertyId: string;
   propertyName: string;
   roomNumber: string | null;
@@ -206,6 +208,8 @@ export interface PaymentCreated {
   receiptUrl: string;
   balancePaise: number;
   whatsapp: { text: string; url: string };
+  /** Present when the tenant has a parent's number. */
+  whatsappGuardian: { text: string; url: string } | null;
 }
 
 export interface DashboardToday {

@@ -28,6 +28,7 @@ export default function AppLayout() {
       <Stack.Screen name="tenant-new" options={{ title: t('tenant.add') }} />
       <Stack.Screen name="check-in" options={{ title: t('checkin.title') }} />
       <Stack.Screen name="tenant/[id]" options={{ title: '' }} />
+      <Stack.Screen name="tenant-parent" options={{ title: t('tenant.parentTitle') }} />
       <Stack.Screen name="stay/[id]/transfer" options={{ title: t('stay.transferTitle') }} />
       <Stack.Screen name="stay/[id]/rent" options={{ title: t('stay.rentTitle') }} />
       <Stack.Screen name="stay/[id]/notice" options={{ title: t('stay.noticeTitle') }} />

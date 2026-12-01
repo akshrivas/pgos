@@ -1,4 +1,4 @@
-import { renderTemplate, TEMPLATE_SAMPLE, unknownPlaceholders, type Language, type MessageKind } from '@pgos/shared';
+import { renderTemplate, TEMPLATE_KINDS, TEMPLATE_SAMPLE, unknownPlaceholders, type Language, type TemplateKind } from '@pgos/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, RotateCcw } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
@@ -10,7 +10,7 @@ import { useAuth } from '../../src/state/auth';
 import { Button, Card, Choice, colors, ErrorBanner, Loading, Pill, Screen, Section, T, tap } from '../../src/ui';
 
 interface TemplateRow {
-  kind: MessageKind;
+  kind: TemplateKind;
   placeholders: string[];
   languages: { language: Language; text: string; isDefault: boolean; defaultText: string }[];
 }
@@ -21,7 +21,7 @@ export default function Templates() {
   const qc = useQueryClient();
   const orgId = useAuth((s) => s.currentOrgId);
   const q = useQuery({ queryKey: ['org', orgId, 'templates'], queryFn: () => api<TemplateRow[]>('/org/templates') });
-  const [kind, setKind] = useState<MessageKind>('RENT_REMINDER');
+  const [kind, setKind] = useState<TemplateKind>('RENT_REMINDER');
   const [language, setLanguage] = useState<Language>('en');
   const [text, setText] = useState('');
   const row = q.data?.find((r) => r.kind === kind);
@@ -44,7 +44,7 @@ export default function Templates() {
       {save.error ? <ErrorBanner message={errorMessage(t, save.error)} /> : null}
       <Choice
         variant="chips"
-        options={(['RENT_REMINDER', 'RECEIPT', 'VACANCY_SHARE', 'SETTLEMENT'] as const).map((k) => ({ value: k, label: t(`templates.kinds.${k}`) }))}
+        options={TEMPLATE_KINDS.map((k) => ({ value: k, label: t(`templates.kinds.${k}`) }))}
         value={kind}
         onChange={setKind}
       />

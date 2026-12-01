@@ -4,7 +4,7 @@ import {
   DEFAULT_TEMPLATES,
   formatINR,
   LANGUAGES,
-  MESSAGE_KINDS,
+  TEMPLATE_KINDS,
   resolveOrgSettings,
   TEMPLATE_PLACEHOLDERS,
   unknownPlaceholders,
@@ -117,7 +117,7 @@ export class OrgService {
   async templates(ctx: OrgContext) {
     const org = await this.prisma.withOrg(ctx.orgId, (tx) => tx.organization.findUniqueOrThrow({ where: { id: ctx.orgId } }));
     const overrides = resolveOrgSettings(org.settings).messageTemplates;
-    return MESSAGE_KINDS.map((kind) => ({
+    return TEMPLATE_KINDS.map((kind) => ({
       kind,
       placeholders: TEMPLATE_PLACEHOLDERS[kind],
       languages: LANGUAGES.map((language) => {

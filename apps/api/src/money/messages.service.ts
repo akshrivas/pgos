@@ -3,10 +3,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   formatDisplayDate,
   formatINR,
+  guardianSalutation,
   receiptUrl,
   renderTemplate,
   resolveOrgSettings,
   templateFor,
+  templateKindFor,
   todayIST,
   waMeUrl,
   type MessageComposeInput,
@@ -36,24 +38,31 @@ export class MessagesService {
       const org = await tx.organization.findUniqueOrThrow({ where: { id: ctx.orgId } });
       const overrides = resolveOrgSettings(org.settings).messageTemplates;
       const { state } = await loadLedger(tx, stay.id);
-      const name = stay.tenant.name.split(' ')[0] ?? stay.tenant.name;
+      const toGuardian = input.to === 'GUARDIAN';
+      if (toGuardian && !stay.tenant.emergencyPhone) throw new ApiError('NO_GUARDIAN_PHONE', 'This tenant has no parent or guardian number');
+      // A parent reads the tenant's full name; the tenant is greeted by first name.
+      const name = toGuardian ? stay.tenant.name : (stay.tenant.name.split(' ')[0] ?? stay.tenant.name);
       // FR-10.1: language follows the tenant's preference, default Hindi.
       const lang = stay.tenant.language;
+      const phone = toGuardian ? stay.tenant.emergencyPhone : stay.tenant.phone;
+      const guardian = { guardian_name: guardianSalutation(stay.tenant.emergencyName, lang) };
 
       if (input.kind === 'RENT_REMINDER') {
-        const text = renderTemplate(templateFor('RENT_REMINDER', lang, overrides), {
+        const text = renderTemplate(templateFor(templateKindFor('RENT_REMINDER', input.to), lang, overrides), {
+          ...guardian,
           name,
           amount: formatINR(state.duesPaise),
           due_date: formatDisplayDate(state.oldestDueDate ?? clockToday()),
           upi_id: stay.property.upiId ?? '',
           pg_name: stay.property.name,
         });
-        return { kind: input.kind, text, url: waMeUrl(stay.tenant.phone, text), amountPaise: state.duesPaise };
+        return { kind: input.kind, to: input.to, text, url: waMeUrl(phone, text), amountPaise: state.duesPaise };
       }
 
       const payment = input.paymentId ? await tx.payment.findFirst({ where: { id: input.paymentId, stayId: stay.id } }) : null;
       if (!payment?.receiptToken) throw new ApiError('NOT_FOUND', 'Payment not found');
-      const text = renderTemplate(templateFor('RECEIPT', lang, overrides), {
+      const text = renderTemplate(templateFor(templateKindFor('RECEIPT', input.to), lang, overrides), {
+        ...guardian,
         name,
         amount: formatINR(toPaise(payment.amountPaise)),
         receipt_no: payment.receiptNo ?? '',
@@ -61,7 +70,7 @@ export class MessagesService {
         balance: formatINR(Math.max(0, state.balancePaise)),
         pg_name: stay.property.name,
       });
-      return { kind: input.kind, text, url: waMeUrl(stay.tenant.phone, text), amountPaise: toPaise(payment.amountPaise) };
+      return { kind: input.kind, to: input.to, text, url: waMeUrl(phone, text), amountPaise: toPaise(payment.amountPaise) };
     });
   }
 

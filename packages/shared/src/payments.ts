@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isLocalDate, type LocalDate } from './dates';
 import { USER_PAYMENT_METHODS } from './enums';
 import { formatINR, type Paise } from './money';
+import { MESSAGE_RECIPIENTS } from './whatsapp';
 
 /** Payments, one-off charges and receipts (FSD §5.4–5.6). */
 
@@ -47,6 +48,8 @@ export const messageComposeSchema = z.object({
   kind: z.enum(['RENT_REMINDER', 'RECEIPT']),
   stayId: z.string().uuid(),
   paymentId: z.string().uuid().optional(),
+  /** GUARDIAN sends to the parent's number (the tenant's emergency contact). */
+  to: z.enum(MESSAGE_RECIPIENTS).default('TENANT'),
 });
 export type MessageComposeInput = z.infer<typeof messageComposeSchema>;
 

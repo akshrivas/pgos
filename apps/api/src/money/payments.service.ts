@@ -5,6 +5,7 @@ import {
   depositBalance,
   formatDisplayDate,
   formatINR,
+  guardianSalutation,
   formatReceiptNo,
   istStartOfDay,
   receiptUrl,
@@ -107,7 +108,7 @@ export class PaymentsService {
           payment: serializePayment(payment),
           receiptUrl: receiptUrl(this.config.PUBLIC_BASE_URL, payment.receiptToken!),
           balancePaise: ledger.state.balancePaise,
-          whatsapp: this.receiptMessage(stay.tenant, stay.property.name, payment, ledger.state.balancePaise, await this.templateOverrides(tx, ctx.orgId)),
+          ...(await this.receiptMessages(tx, ctx.orgId, stay.tenant, stay.property.name, payment, ledger.state.balancePaise)),
         };
       }),
     );
@@ -119,16 +120,34 @@ export class PaymentsService {
     return resolveOrgSettings(org.settings).messageTemplates;
   }
 
-  private receiptMessage(tenant: { name: string; phone: string; language: 'en' | 'hi' }, pgName: string, payment: Payment, balance: number, overrides: Record<string, string>) {
-    const text = renderTemplate(templateFor('RECEIPT', tenant.language, overrides), {
-      name: tenant.name.split(' ')[0] ?? tenant.name,
+  /** The receipt for the tenant, and for the parent when the tenant has a parent's number (Kota hostels). */
+  private async receiptMessages(
+    tx: Tx,
+    orgId: string,
+    tenant: { name: string; phone: string; language: 'en' | 'hi'; emergencyName: string | null; emergencyPhone: string | null },
+    pgName: string,
+    payment: Payment,
+    balance: number,
+  ) {
+    const overrides = await this.templateOverrides(tx, orgId);
+    const values = {
       amount: formatINR(toPaise(payment.amountPaise)),
       receipt_no: payment.receiptNo ?? '',
       receipt_link: receiptUrl(this.config.PUBLIC_BASE_URL, payment.receiptToken!),
-      balance: balance > 0 ? formatINR(balance) : formatINR(0),
+      balance: formatINR(Math.max(0, balance)),
       pg_name: pgName,
-    });
-    return { text, url: waMeUrl(tenant.phone, text) };
+    };
+    const text = renderTemplate(templateFor('RECEIPT', tenant.language, overrides), { ...values, name: tenant.name.split(' ')[0] ?? tenant.name });
+    let whatsappGuardian: { text: string; url: string } | null = null;
+    if (tenant.emergencyPhone) {
+      const parentText = renderTemplate(templateFor('RECEIPT_GUARDIAN', tenant.language, overrides), {
+        ...values,
+        name: tenant.name,
+        guardian_name: guardianSalutation(tenant.emergencyName, tenant.language),
+      });
+      whatsappGuardian = { text: parentText, url: waMeUrl(tenant.emergencyPhone, parentText) };
+    }
+    return { whatsapp: { text, url: waMeUrl(tenant.phone, text) }, whatsappGuardian };
   }
 
   /** FR-5.7: Owner reverses a payment with a reason; the receipt page then shows Cancelled. */
@@ -299,7 +318,7 @@ export class PaymentsService {
       const stays = await tx.stay.findMany({
         where: { propertyId: propertyId ?? propertyScope(ctx), OR: [{ status: { in: ['ACTIVE', 'NOTICE'] } }, { status: 'CLOSED' }] },
         include: {
-          tenant: { select: { id: true, name: true, phone: true } },
+          tenant: { select: { id: true, name: true, phone: true, emergencyPhone: true } },
           property: { select: { id: true, name: true } },
           allocations: { where: { endDate: null }, include: { room: { select: { number: true } }, bed: { select: { label: true } } } },
         },
@@ -321,6 +340,7 @@ export class PaymentsService {
           tenantId: s.tenant.id,
           tenantName: s.tenant.name,
           phone: s.tenant.phone,
+          hasGuardian: !!s.tenant.emergencyPhone,
           propertyId: s.property.id,
           propertyName: s.property.name,
           roomNumber: alloc?.room.number ?? null,

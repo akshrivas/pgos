@@ -2,7 +2,7 @@ import { formatINR, parseRupees, USER_PAYMENT_METHODS, type UserPaymentMethod } 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Check, CircleCheckBig, CloudOff, Copy, ExternalLink, MessageCircle, Search } from 'lucide-react-native';
+import { Check, CircleCheckBig, CloudOff, Copy, ExternalLink, MessageCircle, Search, Users } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, Pressable, TextInput, View } from 'react-native';
@@ -150,6 +150,9 @@ export default function Collect() {
           </View>
         </Card>
         <Button variant="brand" icon={MessageCircle} title={t('pay.sendReceipt')} onPress={() => void sendReceipt(payer.stayId, result.whatsapp.url)} />
+        {result.whatsappGuardian ? (
+          <Button variant="secondary" icon={Users} title={t('pay.sendReceiptParent')} onPress={() => void sendReceipt(payer.stayId, result.whatsappGuardian!.url)} />
+        ) : null}
         <Button variant="secondary" icon={ExternalLink} title={t('pay.viewReceipt')} onPress={() => Linking.openURL(result.receiptUrl)} />
         <Button variant="ghost" title={t('pay.done')} onPress={() => router.back()} />
       </Screen>

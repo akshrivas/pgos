@@ -1,9 +1,10 @@
+import type { MessageRecipient } from '@pgos/shared';
 import { Linking } from 'react-native';
 import { api } from '../lib/api';
 
 /** FR-10.1 / 10.4: compose on the server, open WhatsApp, then log the send. */
-export async function sendReminder(stayId: string): Promise<void> {
-  const msg = await api<{ url: string }>('/messages/compose', { method: 'POST', body: { kind: 'RENT_REMINDER', stayId } });
+export async function sendReminder(stayId: string, to: MessageRecipient = 'TENANT'): Promise<void> {
+  const msg = await api<{ url: string }>('/messages/compose', { method: 'POST', body: { kind: 'RENT_REMINDER', stayId, to } });
   await Linking.openURL(msg.url);
   await api('/messages/log', { method: 'POST', body: { kind: 'RENT_REMINDER', stayId } });
 }

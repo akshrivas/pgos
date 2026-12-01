@@ -152,3 +152,19 @@ describe('FR-10.5 template editor', () => {
     expect(unknownPlaceholders('RECEIPT', '{receipt_link} {balance}')).toEqual([]);
   });
 });
+
+describe('FR-10.1 parent messages', () => {
+  it('picks the parent template kind and a salutation when no name is known', async () => {
+    const { templateKindFor, guardianSalutation, templateFor, renderTemplate, unknownPlaceholders } = await import('../src');
+    expect(templateKindFor('RECEIPT', 'GUARDIAN')).toBe('RECEIPT_GUARDIAN');
+    expect(templateKindFor('RENT_REMINDER', 'GUARDIAN')).toBe('RENT_REMINDER_GUARDIAN');
+    expect(templateKindFor('RECEIPT', 'TENANT')).toBe('RECEIPT');
+    expect(guardianSalutation('  Suresh Kumar ', 'en')).toBe('Suresh Kumar');
+    expect(guardianSalutation(null, 'en')).toBe('Sir/Madam');
+    expect(guardianSalutation('', 'hi')).toBe('अभिभावक जी');
+    const text = renderTemplate(templateFor('RECEIPT_GUARDIAN', 'en'), { guardian_name: 'Suresh Kumar', name: 'Ravi Kumar', amount: '₹4,000', receipt_no: 'SSP-000001', receipt_link: 'https://x/r/1', balance: '₹0', pg_name: 'Sai Shree PG' });
+    expect(text).toBe('Hello Suresh Kumar, we received ₹4,000 for Ravi Kumar at Sai Shree PG. Receipt SSP-000001: https://x/r/1. Balance: ₹0.');
+    expect(unknownPlaceholders('RECEIPT_GUARDIAN', templateFor('RECEIPT_GUARDIAN', 'hi'))).toEqual([]);
+    expect(unknownPlaceholders('RENT_REMINDER_GUARDIAN', templateFor('RENT_REMINDER_GUARDIAN', 'hi'))).toEqual([]);
+  });
+});

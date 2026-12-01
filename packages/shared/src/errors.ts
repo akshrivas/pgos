@@ -38,6 +38,7 @@ export const ERROR_CODES = [
   'MONTH_INVALID',
   'EXPENSE_NOT_PENDING',
   'TOKEN_INVALID',
+  'NO_GUARDIAN_PHONE',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { isLocalDate } from './dates';
 import { BILLING_MODES, GENDER_TYPES, LANGUAGES, ROLES } from './enums';
 import { propertySettingsSchema } from './settings';
-import { normalizeIndianPhone } from './whatsapp';
+import { normalizeIndianPhone, TEMPLATE_KINDS } from './whatsapp';
 
 /**
  * Request schemas shared by the API (validation pipe) and the app
@@ -141,7 +141,7 @@ export type BedUpdateInput = z.infer<typeof bedUpdateSchema>;
 
 // ── Message templates (FR-10.5) ──────────────────────────────────────────
 export const templateUpdateSchema = z.object({
-  kind: z.enum(['RENT_REMINDER', 'RECEIPT', 'VACANCY_SHARE', 'SETTLEMENT']),
+  kind: z.enum(TEMPLATE_KINDS),
   language: z.enum(LANGUAGES),
   /** null resets to the default text. */
   text: z.string().trim().min(5).max(1000).nullable(),

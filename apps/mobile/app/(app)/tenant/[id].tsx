@@ -1,7 +1,7 @@
 import { formatDisplayDate, formatINR } from '@pgos/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, DoorOpen, Eye, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, TrendingUp } from 'lucide-react-native';
+import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, DoorOpen, Eye, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, TrendingUp, Users } from 'lucide-react-native';
 import { agoKey, sendReminder } from '../../../src/features/remind';
 import { OutboxBanner } from '../../../src/features/OutboxBanner';
 import { useState } from 'react';
@@ -181,6 +181,15 @@ export default function TenantProfileScreen() {
                   onPress={() => void sendReminder(stay.id).then(() => qc.invalidateQueries({ queryKey: tenantKeys.all(orgId) }))}
                 />
               ) : null}
+              {stay.duesPaise > 0 && tenant.emergencyPhone ? (
+                <ListItem
+                  icon={Users}
+                  tone="notice"
+                  title={t('tenant.remindParent')}
+                  subtitle={tenant.emergencyName ?? undefined}
+                  onPress={() => void sendReminder(stay.id, 'GUARDIAN').then(() => qc.invalidateQueries({ queryKey: tenantKeys.all(orgId) }))}
+                />
+              ) : null}
               <ListItem icon={Plus} tone="ink" title={t('tenant.addCharge')} onPress={() => router.push({ pathname: '/add-charge', params: { stayId: stay.id } })} />
               <ListItem icon={ArrowLeftRight} tone="info" title={t('tenant.transfer')} onPress={() => router.push({ pathname: '/stay/[id]/transfer', params: { id: stay.id } })} />
               <ListItem icon={TrendingUp} tone="ink" title={t('tenant.changeRent')} onPress={() => router.push({ pathname: '/stay/[id]/rent', params: { id: stay.id } })} />
@@ -237,9 +246,11 @@ export default function TenantProfileScreen() {
             />
           ) : null}
           {tenant.occupation ? <ListItem title={tenant.occupation} subtitle={t('tenant.occupation')} /> : null}
-          {tenant.emergencyName || tenant.emergencyPhone ? (
-            <ListItem title={[tenant.emergencyName, tenant.emergencyPhone].filter(Boolean).join(' · ')} subtitle={t('tenant.emergencyName')} />
-          ) : null}
+          <ListItem
+            title={tenant.emergencyName || tenant.emergencyPhone ? [tenant.emergencyName, tenant.emergencyPhone].filter(Boolean).join(' · ') : t('tenant.addParent')}
+            subtitle={t('tenant.emergencyName')}
+            onPress={() => router.push({ pathname: '/tenant-parent', params: { id: tenant.id } })}
+          />
           {tenant.homeAddress ? <ListItem title={tenant.homeAddress} subtitle={t('tenant.homeAddress')} /> : null}
           <ListItem title={tenant.altPhone ?? '—'} subtitle={t('tenant.altPhone')} last />
         </ListGroup>

@@ -1,4 +1,15 @@
-import type { Language, MessageKind } from './enums';
+import type { Language } from './enums';
+
+/**
+ * Template kinds: the logged message kinds plus the parent/guardian versions of the
+ * receipt and the reminder (Kota hostels: parents pay and must get receipts).
+ */
+export const TEMPLATE_KINDS = ['RENT_REMINDER', 'RECEIPT', 'RENT_REMINDER_GUARDIAN', 'RECEIPT_GUARDIAN', 'VACANCY_SHARE', 'SETTLEMENT'] as const;
+export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
+
+/** Who a receipt or reminder goes to. */
+export const MESSAGE_RECIPIENTS = ['TENANT', 'GUARDIAN'] as const;
+export type MessageRecipient = (typeof MESSAGE_RECIPIENTS)[number];
 
 /**
  * Link-based WhatsApp (FSD §3, §5.10). The app builds the text and opens a
@@ -33,15 +44,17 @@ export function renderTemplate(template: string, values: Record<string, string |
   );
 }
 
-export const TEMPLATE_PLACEHOLDERS: Record<MessageKind, readonly string[]> = {
+export const TEMPLATE_PLACEHOLDERS: Record<TemplateKind, readonly string[]> = {
   RENT_REMINDER: ['name', 'amount', 'due_date', 'upi_id', 'pg_name'],
   RECEIPT: ['name', 'amount', 'receipt_no', 'receipt_link', 'balance', 'pg_name'],
+  RENT_REMINDER_GUARDIAN: ['guardian_name', 'name', 'amount', 'due_date', 'upi_id', 'pg_name'],
+  RECEIPT_GUARDIAN: ['guardian_name', 'name', 'amount', 'receipt_no', 'receipt_link', 'balance', 'pg_name'],
   VACANCY_SHARE: ['pg_name', 'beds', 'phone', 'address'],
   SETTLEMENT: ['name', 'deposit', 'deductions', 'refund', 'pg_name'],
 };
 
 /** Default templates (FR-10.5: the Owner can edit them). Tenant messages default to Hindi (FR-10.1). */
-export const DEFAULT_TEMPLATES: Record<MessageKind, Record<Language, string>> = {
+export const DEFAULT_TEMPLATES: Record<TemplateKind, Record<Language, string>> = {
   RENT_REMINDER: {
     hi: 'नमस्ते {name}, {pg_name} का किराया {amount} {due_date} को देय है। कृपया UPI से भुगतान करें: {upi_id}। धन्यवाद!',
     en: 'Hi {name}, your rent of {amount} at {pg_name} is due on {due_date}. Please pay by UPI to {upi_id}. Thank you!',
@@ -49,6 +62,14 @@ export const DEFAULT_TEMPLATES: Record<MessageKind, Record<Language, string>> = 
   RECEIPT: {
     hi: 'नमस्ते {name}, {pg_name} में {amount} का भुगतान मिला। रसीद नं. {receipt_no}: {receipt_link}। बाकी राशि: {balance}।',
     en: 'Hi {name}, we received {amount} at {pg_name}. Receipt {receipt_no}: {receipt_link}. Balance: {balance}.',
+  },
+  RENT_REMINDER_GUARDIAN: {
+    hi: 'नमस्ते {guardian_name}, {pg_name} में {name} का किराया {amount} {due_date} को देय है। कृपया UPI से भुगतान करें: {upi_id}। धन्यवाद!',
+    en: 'Hello {guardian_name}, the rent of {amount} for {name} at {pg_name} is due on {due_date}. Please pay by UPI to {upi_id}. Thank you!',
+  },
+  RECEIPT_GUARDIAN: {
+    hi: 'नमस्ते {guardian_name}, {pg_name} में {name} के लिए {amount} का भुगतान मिला। रसीद नं. {receipt_no}: {receipt_link}। बाकी राशि: {balance}।',
+    en: 'Hello {guardian_name}, we received {amount} for {name} at {pg_name}. Receipt {receipt_no}: {receipt_link}. Balance: {balance}.',
   },
   VACANCY_SHARE: {
     hi: '{pg_name} में बेड खाली हैं:\n{beds}\nपता: {address}\nसंपर्क करें: {phone}',
@@ -61,7 +82,7 @@ export const DEFAULT_TEMPLATES: Record<MessageKind, Record<Language, string>> = 
 };
 
 export function templateFor(
-  kind: MessageKind,
+  kind: TemplateKind,
   language: Language,
   overrides: Record<string, string> = {},
 ): string {
@@ -92,13 +113,26 @@ export function vacantBedLines(beds: readonly VacantBedLine[], language: Languag
 }
 
 /** Placeholders used in a template that the kind does not support (FR-10.5 editor check). */
-export function unknownPlaceholders(kind: MessageKind, text: string): string[] {
+export function unknownPlaceholders(kind: TemplateKind, text: string): string[] {
   const allowed = new Set(TEMPLATE_PLACEHOLDERS[kind]);
   return [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))].filter((p) => !allowed.has(p));
 }
 
+/** The template kind for a receipt or reminder sent to the tenant or to their parent. */
+export function templateKindFor(kind: 'RECEIPT' | 'RENT_REMINDER', to: MessageRecipient): TemplateKind {
+  return to === 'GUARDIAN' ? (kind === 'RECEIPT' ? 'RECEIPT_GUARDIAN' : 'RENT_REMINDER_GUARDIAN') : kind;
+}
+
+/** How a parent is addressed when no name was entered. */
+export function guardianSalutation(name: string | null | undefined, language: Language): string {
+  const trimmed = name?.trim();
+  if (trimmed) return trimmed;
+  return language === 'hi' ? 'अभिभावक जी' : 'Sir/Madam';
+}
+
 /** Sample values for the template preview. */
 export const TEMPLATE_SAMPLE: Record<string, string> = {
+  guardian_name: 'Suresh Kumar',
   name: 'Ravi',
   amount: '₹7,000',
   due_date: '5 Dec 2026',
