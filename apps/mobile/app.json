@@ -49,6 +49,11 @@
     "experiments": {
       "typedRoutes": false
     },
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "extra": {
+      "eas": {
+        "projectId": "3dc8c8e3-ab7f-48da-975f-874af3451e31"
+      }
+    }
   }
 }
