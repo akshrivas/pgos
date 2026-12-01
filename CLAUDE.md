@@ -56,6 +56,11 @@ New migration: edit `apps/api/prisma/schema.prisma`, then
 `npx prisma migrate dev --create-only --name <name>` in `apps/api`, review the SQL, apply.
 Hand-written SQL (RLS, triggers, partial indexes) lives in migrations, not the schema.
 
+## Branches
+
+`main` is the integration branch; `release` is production (Vercel production branch, EAS builds).
+Never push to `release` unless asked to release; fast-forward it from a tested `main`.
+
 ## Decisions taken where the FSD was silent
 
 - Fixed-day "full month" first period: the short first period is billed the full rent.

@@ -13,6 +13,13 @@ npm run dev:api                              # http://localhost:3000, OTPs print
 EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 npm run dev:mobile
 ```
 
+## Branches and releases
+
+- Work happens on feature branches and is merged into `main`.
+- `release` is what users get: the Vercel production site (`pgos-virid.vercel.app`) deploys from
+  `release`, and Expo (EAS) store/preview builds are made from `release` (base directory `apps/mobile`).
+- To release: fast-forward `release` to the tested `main` commit and push.
+
 ## Status
 
 | Sprint | Scope | State |
