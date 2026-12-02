@@ -131,6 +131,6 @@ live data until a separate preview database is set up.
   and Managers can mark. An absent tenant's parent can be told with `kind: ABSENCE` (parent only).
 - One-time fee at check-in: property setting `checkInFeePaise` (0 = none), overridable per check-in;
   written as an EXTRA charge due on the check-in date. Back-dated existing tenants get none by default.
-- Performance: the Neon database is in iad1, so Vercel functions run in iad1 too (`vercel.json`
-  regions). Every query is a round trip; never load a ledger per stay in a loop, use
+- Performance: the Neon database is in sin1 (Singapore, closest to India), so Vercel functions run in
+  sin1 too (`vercel.json` regions); the two must always match. Every query is a round trip; never load a ledger per stay in a loop, use
   `loadLedgers(tx, stayIds)` (two queries for any number of stays).

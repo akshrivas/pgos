@@ -33,7 +33,7 @@ const en = {
     subhead: 'Manage rooms, tenants, rent and deposits for your PG, all in one place.',
     smsNote: 'We will send a 6-digit code by SMS.',
     demoLabel: 'Demo code',
-    trust: 'Secure login · Data stored in India',
+    trust: 'Secure login · Your data stays private',
   },
   onboarding: {
     stepOf: 'Step {{step}} of {{total}}',
