@@ -7,6 +7,7 @@ import { AuthGuard } from './common/auth.guard';
 import { ErrorFilter } from './common/error.filter';
 import { APP_CONFIG, loadConfig, type AppConfig } from './config';
 import { HealthController } from './health.controller';
+import { LegalController } from './legal/legal.controller';
 import { OrgModule } from './org/org.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PropertiesModule } from './properties/properties.module';
@@ -38,7 +39,7 @@ class ConfigModule {}
     MoneyModule,
     OperationsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, LegalController],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ErrorFilter },

@@ -36,6 +36,10 @@ const hi: Strings = {
     smsNote: 'हम SMS से 6 अंकों का कोड भेजेंगे।',
     demoLabel: 'डेमो कोड',
     trust: 'सुरक्षित लॉगिन · आपका डेटा निजी रहता है',
+    agree: 'आगे बढ़कर आप सहमत हैं:',
+    terms: 'सेवा की शर्तें',
+    and: 'और',
+    privacy: 'गोपनीयता नीति',
   },
   onboarding: {
     stepOf: 'चरण {{step}} / {{total}}',

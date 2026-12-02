@@ -3,6 +3,9 @@ import type { ApiErrorBody, ErrorCode } from '@pgos/shared';
 /** Base URL of the API. Set EXPO_PUBLIC_API_URL; Android emulators reach the host at 10.0.2.2. */
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
+/** Public Terms / Privacy pages, served by the API outside /v1. */
+export const legalUrl = (doc: 'terms' | 'privacy') => `${API_URL}/${doc}`;
+
 export class ApiClientError extends Error {
   constructor(
     readonly code: ErrorCode | 'NETWORK',

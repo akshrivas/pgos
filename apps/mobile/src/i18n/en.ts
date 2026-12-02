@@ -34,6 +34,10 @@ const en = {
     smsNote: 'We will send a 6-digit code by SMS.',
     demoLabel: 'Demo code',
     trust: 'Secure login · Your data stays private',
+    agree: 'By continuing you agree to the',
+    terms: 'Terms of Service',
+    and: 'and',
+    privacy: 'Privacy Policy',
   },
   onboarding: {
     stepOf: 'Step {{step}} of {{total}}',

@@ -5,10 +5,10 @@ import { router } from 'expo-router';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, View } from 'react-native';
 import { Brand } from '../../src/features/Brand';
 import { HINDI_ENABLED, setLanguage } from '../../src/i18n';
-import { api } from '../../src/lib/api';
+import { api, legalUrl } from '../../src/lib/api';
 import { errorMessage, fieldError } from '../../src/lib/errors';
 import { useAuth } from '../../src/state/auth';
 import { Button, Choice, colors, ErrorBanner, Field, Screen, T } from '../../src/ui';
@@ -79,6 +79,16 @@ export default function Login() {
           <ShieldCheck size={15} color={colors.ink.faint} />
           <T className="ml-1.5 text-xs text-ink-faint">{t('auth.trust')}</T>
         </View>
+        <T className="mt-3 text-center text-xs text-ink-faint">
+          {t('auth.agree')}{' '}
+          <T className="text-xs" style={{ color: colors.brand.DEFAULT }} onPress={() => void Linking.openURL(legalUrl('terms'))}>
+            {t('auth.terms')}
+          </T>{' '}
+          {t('auth.and')}{' '}
+          <T className="text-xs" style={{ color: colors.brand.DEFAULT }} onPress={() => void Linking.openURL(legalUrl('privacy'))}>
+            {t('auth.privacy')}
+          </T>
+        </T>
       </Screen>
     </KeyboardAvoidingView>
   );

@@ -135,3 +135,6 @@ live data until a separate preview database is set up.
   regions); the two must always match. Planned: a new Neon database in sin1 (Singapore, closest to
   India), then switch the functions to sin1 in the same release. Every query is a round trip; never load a ledger per stay in a loop, use
   `loadLedgers(tx, stayIds)` (two queries for any number of stays).
+- Terms of Service and Privacy Policy are public pages at `/terms` and `/privacy` (API, outside /v1),
+  text in `apps/api/src/legal/legal.page.ts`. They show a Draft banner until the `LEGAL` placeholders
+  are filled; keep `DATA_LOCATION` true when the hosting region changes. Drafts need a lawyer's review.
