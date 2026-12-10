@@ -61,7 +61,10 @@ Hand-written SQL (RLS, triggers, partial indexes) lives in migrations, not the s
 
 ## Branches
 
-`main` is the integration branch; `release` is production (Vercel production branch, EAS builds).
+`main` is the integration branch; `release` is deployed (Vercel production branch, EAS builds).
+The current Vercel projects (`pgos` → pgos-virid.vercel.app, `pgos-web` → pgos-web.vercel.app) are the
+DEV/DEMO environment with sample data (`DEMO_MODE`, `NEXT_PUBLIC_DEMO`). The real launch will be a
+separate, fresh production setup.
 Never push to `release` unless asked to release; fast-forward it from a tested `main`.
 Vercel preview deployments share the production database (same env vars), so `vercel-build`
 runs `prisma migrate deploy` only when `VERCEL_ENV=production`. Previews still read and write
@@ -147,3 +150,7 @@ live data until a separate preview database is set up.
   active properties, never tenant data. Ranking (`listingScore`): free beds first, then completeness,
   then freshness. Enquiries: 3 per phone per property a day (`TOO_MANY_REQUESTS`).
 - Listing photos are HTTPS links for now; photo upload from the phone (Vercel Blob) is not built yet.
+- Demo data: `scripts/seed-demo.mjs` (API_URL=…) creates 8 sample Kota PGs with published listings,
+  owner logins 9000010001–9000010008, repeat-safe. It refuses to run unless the API returns a demo OTP.
+  The website's `NEXT_PUBLIC_DEMO=true` shows a sample-data banner and WhatsApp never opens a chat
+  with a listed number.
