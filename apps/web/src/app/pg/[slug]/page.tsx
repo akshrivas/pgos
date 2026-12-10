@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { EnquiryForm } from '../../../components/EnquiryForm';
 import { getListing, NotFound, type ListingDetail } from '../../../lib/api';
 import { AMENITY_LABEL, citySlug, FOOD_LABEL, GENDER_LABEL, rupees, SHARING_LABEL } from '../../../lib/format';
-import { SITE } from '../../../site';
+import { safeWhatsApp, SITE } from '../../../site';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ListingPage({ params }: Props) {
   const l = await load((await params).slug);
   const s = l.summary;
+  const wa = safeWhatsApp(l.whatsappUrl);
   const where = [l.locality, l.city].filter(Boolean).join(', ');
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -156,10 +157,10 @@ export default async function ListingPage({ params }: Props) {
               {rupees(s.minRentPaise)} <small>/ month onwards</small>
             </div>
           ) : null}
-          <a className="btn btn-wa btn-block" style={{ marginTop: 12 }} href={l.whatsappUrl} target="_blank" rel="noopener">
+          <a className="btn btn-wa btn-block" style={{ marginTop: 12 }} href={wa} target="_blank" rel="noopener">
             WhatsApp the owner
           </a>
-          <EnquiryForm slug={l.slug} sharings={[...new Set(s.options.map((o) => o.sharing))]} />
+          <EnquiryForm slug={l.slug} sharings={[...new Set(s.options.map((o) => o.sharing))]} demo={SITE.demo} />
           <p className="note" style={{ marginTop: 10 }}>
             Pay rent directly to the owner. {SITE.brand} never asks you for money.
           </p>
@@ -167,7 +168,7 @@ export default async function ListingPage({ params }: Props) {
       </div>
 
       <div className="mobile-cta">
-        <a className="btn btn-wa" href={l.whatsappUrl} target="_blank" rel="noopener">
+        <a className="btn btn-wa" href={wa} target="_blank" rel="noopener">
           WhatsApp
         </a>
         <a className="btn btn-brand" href="#ask">

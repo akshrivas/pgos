@@ -161,3 +161,5 @@ table.options td.num { text-align: right; font-weight: 600; }
   .filters-mobile { display: block; }
 }
 @media (max-width: 640px) { .search .btn { flex: 1 1 100%; } }
+
+.demo-bar { background: #fffbeb; color: #92400e; border-bottom: 1px solid #fde68a; text-align: center; font-size: 13px; font-weight: 500; padding: 8px 16px; }

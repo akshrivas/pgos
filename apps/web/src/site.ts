@@ -8,4 +8,13 @@ export const SITE = {
   api: (process.env.API_URL ?? 'https://pgos-virid.vercel.app').replace(/\/$/, ''),
   /** Where PG owners sign up. */
   ownerApp: (process.env.NEXT_PUBLIC_OWNER_APP_URL ?? 'https://pgos-virid.vercel.app').replace(/\/$/, ''),
+  /** Demo site: sample PGs. A banner says so, and WhatsApp never opens a chat with a listed number. */
+  demo: process.env.NEXT_PUBLIC_DEMO === 'true',
 };
+
+/** In demo mode, WhatsApp opens the share sheet with the message instead of a chat with a sample (possibly real) number. */
+export function safeWhatsApp(url: string): string {
+  if (!SITE.demo) return url;
+  const text = new URL(url).searchParams.get('text') ?? '';
+  return `https://wa.me/?text=${encodeURIComponent(`[Demo] ${text}`)}`;
+}

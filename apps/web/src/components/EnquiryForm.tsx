@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 /** Ask about a room: the owner sees it in their app, and WhatsApp opens with the message ready. */
-export function EnquiryForm({ slug, sharings }: { slug: string; sharings: number[] }) {
+export function EnquiryForm({ slug, sharings, demo = false }: { slug: string; sharings: number[]; demo?: boolean }) {
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [error, setError] = useState('');
   const [wa, setWa] = useState<string | null>(null);
@@ -33,14 +33,16 @@ export function EnquiryForm({ slug, sharings }: { slug: string; sharings: number
       return;
     }
     setState('sent');
-    setWa(json.whatsappUrl);
-    window.open(json.whatsappUrl, '_blank', 'noopener');
+    // Demo: never open a chat with a sample number; offer the share sheet instead.
+    const url = demo ? `https://wa.me/?text=${encodeURIComponent('[Demo] ' + (new URL(json.whatsappUrl).searchParams.get('text') ?? ''))}` : json.whatsappUrl;
+    setWa(url);
+    if (!demo) window.open(url, '_blank', 'noopener');
   }
 
   if (state === 'sent') {
     return (
       <div className="form">
-        <div className="ok">Sent. The owner can see your request in their app and will contact you.</div>
+        <div className="ok">{demo ? 'Sent (demo). In the real site the owner sees this in their app and contacts you.' : 'Sent. The owner can see your request in their app and will contact you.'}</div>
         {wa ? (
           <a className="btn btn-wa btn-block" href={wa} target="_blank" rel="noopener">
             Continue on WhatsApp

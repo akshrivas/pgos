@@ -36,6 +36,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </nav>
           </div>
         </header>
+        {SITE.demo ? (
+          <div className="demo-bar" role="note">
+            Demo site: these PGs are sample data to show how {SITE.brand} works. They are not real places.
+          </div>
+        ) : null}
         {children}
         <footer className="footer">
           <div className="wrap">
