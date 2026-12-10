@@ -14,6 +14,9 @@ Turborepo + npm workspaces.
   against a real Postgres (`pgos_test`).
 - `apps/mobile` — Expo SDK 54, Expo Router, TanStack Query (persisted to MMKV), Zustand,
   React Hook Form + Zod, NativeWind, i18next (en + hi).
+- `apps/web` — customer website (Next.js 15, App Router, server-rendered for SEO): search PGs by
+  city, PG pages with live free beds, WhatsApp and enquiry form. Reads `/v1/public/*` from the API
+  (`API_URL`); brand name in `src/site.ts`. Its own Vercel project (root `apps/web`).
 
 ## Rules that must never break
 
@@ -138,3 +141,9 @@ live data until a separate preview database is set up.
 - Terms of Service and Privacy Policy are public pages at `/terms` and `/privacy` (API, outside /v1),
   text in `apps/api/src/legal/legal.page.ts`. They show a Draft banner until the `LEGAL` placeholders
   are filled; keep `DATA_LOCATION` true when the hosting region changes. Drafts need a lawyer's review.
+- Public listings: one `property_listings` row per property (Owner edits, publishes). Free beds and
+  rent are never typed in; `ListingsService.liveSummaries` reads them from the room grid. Public
+  endpoints (`/v1/public/...`, no login) use `prisma.asSystem` and only return published listings of
+  active properties, never tenant data. Ranking (`listingScore`): free beds first, then completeness,
+  then freshness. Enquiries: 3 per phone per property a day (`TOO_MANY_REQUESTS`).
+- Listing photos are HTTPS links for now; photo upload from the phone (Vercel Blob) is not built yet.

@@ -1,0 +1,55 @@
+import type { Metadata, Viewport } from 'next';
+import Link from 'next/link';
+import { SITE } from '../site';
+import './globals.css';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE.url),
+  title: { default: `${SITE.brand} · ${SITE.tagline}`, template: `%s · ${SITE.brand}` },
+  description: 'Verified PGs and hostels with live free beds. See rent, food and facilities, and talk to the owner on WhatsApp. No brokerage.',
+  openGraph: { siteName: SITE.brand, type: 'website' },
+};
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#047857' };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+      </head>
+      <body>
+        <header className="header">
+          <div className="wrap">
+            <Link href="/" className="logo" aria-label={`${SITE.brand} home`}>
+              <span className="logo-mark" aria-hidden>
+                ◆
+              </span>
+              {SITE.brand}
+            </Link>
+            <nav>
+              <a className="btn btn-ghost" href={SITE.ownerApp}>
+                List your PG
+              </a>
+            </nav>
+          </div>
+        </header>
+        {children}
+        <footer className="footer">
+          <div className="wrap">
+            <span>
+              © {new Date().getFullYear()} {SITE.brand}. Rent is paid directly to the PG owner; we never take a cut.
+            </span>
+            <nav>
+              <a href={`${SITE.api}/terms`}>Terms</a>
+              <a href={`${SITE.api}/privacy`}>Privacy</a>
+              <a href={SITE.ownerApp}>For PG owners</a>
+            </nav>
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}

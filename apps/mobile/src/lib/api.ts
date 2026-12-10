@@ -4,6 +4,8 @@ import type { ApiErrorBody, ErrorCode } from '@pgos/shared';
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
 /** Public Terms / Privacy pages, served by the API outside /v1. */
+/** Customer website (public listings). Unset until the site has its own address. */
+export const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL ?? '').replace(/\/$/, '') || null;
 export const legalUrl = (doc: 'terms' | 'privacy') => `${API_URL}/${doc}`;
 
 export class ApiClientError extends Error {
