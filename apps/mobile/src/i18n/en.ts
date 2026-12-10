@@ -567,6 +567,8 @@ const en = {
     STAY_NOT_ACTIVE: 'This stay has ended',
     REASON_REQUIRED: 'Please give a reason',
     ALREADY_REVERSED: 'This is already reversed',
+    TOO_MANY_REQUESTS: 'Too many requests. Please try again later',
+    SLUG_TAKEN: 'This web address is already in use',
     NO_GUARDIAN_PHONE: 'Add a parent or guardian number to this tenant first',
     EXPENSE_NOT_PENDING: 'This expense is not waiting for approval',
     generic: 'Something went wrong. Please try again.',

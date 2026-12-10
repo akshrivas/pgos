@@ -34,7 +34,7 @@ export async function createTestApp(): Promise<TestApp> {
 }
 
 const TABLES = [
-  'audit_log', 'idempotency_keys', 'message_log', 'payment_allocations', 'deposit_entries', 'payments',
+  'enquiries', 'property_listings', 'attendance_marks', 'audit_log', 'idempotency_keys', 'message_log', 'payment_allocations', 'deposit_entries', 'payments',
   'charges', 'stay_allocations', 'stays', 'tenants', 'expenses', 'receipt_counters', 'beds', 'rooms',
   'properties', 'invites', 'memberships', 'organizations', 'auth_sessions', 'otp_challenges', 'users',
 ];

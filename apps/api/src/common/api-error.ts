@@ -18,6 +18,7 @@ const STATUS: Partial<Record<ErrorCode, HttpStatus>> = {
   NOT_FOUND: HttpStatus.NOT_FOUND,
   OTP_LOCKED: HttpStatus.TOO_MANY_REQUESTS,
   OTP_RATE_LIMITED: HttpStatus.TOO_MANY_REQUESTS,
+  TOO_MANY_REQUESTS: HttpStatus.TOO_MANY_REQUESTS,
   INTERNAL: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 

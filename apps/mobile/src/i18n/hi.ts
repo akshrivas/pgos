@@ -569,6 +569,8 @@ const hi: Strings = {
     STAY_NOT_ACTIVE: 'यह ठहराव खत्म हो चुका है',
     REASON_REQUIRED: 'कृपया कारण बताएँ',
     ALREADY_REVERSED: 'यह पहले ही वापस हो चुका है',
+    TOO_MANY_REQUESTS: 'बहुत ज़्यादा अनुरोध। कृपया बाद में कोशिश करें',
+    SLUG_TAKEN: 'यह वेब पता पहले से इस्तेमाल में है',
     NO_GUARDIAN_PHONE: 'पहले इस किरायेदार के अभिभावक का नंबर जोड़ें',
     EXPENSE_NOT_PENDING: 'यह खर्च मंज़ूरी के लिए नहीं है',
     generic: 'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।',

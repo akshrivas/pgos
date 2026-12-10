@@ -118,6 +118,18 @@ enum MessageKind {
   ABSENCE
 }
 
+enum FoodOption {
+  NONE
+  VEG
+  VEG_NONVEG
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
 enum AttendanceStatus {
   PRESENT
   ABSENT
@@ -260,11 +272,13 @@ model Property {
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  org            Organization    @relation(fields: [orgId], references: [id], onDelete: Restrict)
+  org            Organization     @relation(fields: [orgId], references: [id], onDelete: Restrict)
   rooms          Room[]
   stays          Stay[]
   expenses       Expense[]
   receiptCounter ReceiptCounter?
+  listing        PropertyListing?
+  enquiries      Enquiry[]
 
   @@index([orgId])
   @@map("properties")
@@ -540,6 +554,55 @@ model ReceiptCounter {
 }
 
 // ── Support ────────────────────────────────────────────────────────────────
+
+/// Public listing of a property on the customer website. Vacancy and rent are never stored here;
+/// they are read live from the room grid.
+model PropertyListing {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId        String     @map("org_id") @db.Uuid
+  propertyId   String     @unique @map("property_id") @db.Uuid
+  slug         String     @unique
+  published    Boolean    @default(false)
+  locality     String     @default("")
+  headline     String     @default("")
+  description  String     @default("")
+  food         FoodOption @default(NONE)
+  amenities    String[]   @default([])
+  nearby       String[]   @default([])
+  rules        String     @default("")
+  contactPhone String     @map("contact_phone")
+  photos       String[]   @default([])
+  mapUrl       String?    @map("map_url")
+  publishedAt  DateTime?  @map("published_at") @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+
+  @@index([published])
+  @@map("property_listings")
+}
+
+/// A student or parent asking about a property from the customer website.
+model Enquiry {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId      String        @map("org_id") @db.Uuid
+  propertyId String        @map("property_id") @db.Uuid
+  name       String
+  phone      String
+  message    String?
+  moveIn     DateTime?     @map("move_in") @db.Date
+  sharing    Int?
+  status     EnquiryStatus @default(NEW)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+
+  @@index([propertyId, createdAt])
+  @@index([phone, propertyId, createdAt])
+  @@map("enquiries")
+}
 
 /// Roll call: one mark per stay per day. A later save for the same day replaces the mark.
 model AttendanceMark {

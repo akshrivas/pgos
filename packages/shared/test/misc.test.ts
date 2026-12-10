@@ -168,3 +168,29 @@ describe('FR-10.1 parent messages', () => {
     expect(unknownPlaceholders('RENT_REMINDER_GUARDIAN', templateFor('RENT_REMINDER_GUARDIAN', 'hi'))).toEqual([]);
   });
 });
+
+describe('Public listings', () => {
+  it('summarizes live vacancy and rent from the room grid', async () => {
+    const { summarizeListing, isAcRoom, listingSlug } = await import('../src');
+    const s = summarizeListing([
+      { sharing: 2, rentPaise: 750000, wholeRoom: false, ac: true, totalBeds: 2, vacantBeds: 1 },
+      { sharing: 3, rentPaise: 650000, wholeRoom: false, ac: false, totalBeds: 3, vacantBeds: 0 },
+      { sharing: 1, rentPaise: 1200000, wholeRoom: true, ac: false, totalBeds: 1, vacantBeds: 1 },
+    ]);
+    expect(s).toMatchObject({ vacantBeds: 2, totalBeds: 6, minRentPaise: 650000, maxRentPaise: 1200000, hasAc: true });
+    expect(s.options.map((o) => `${o.sharing}${o.ac ? 'AC' : ''}:${o.vacantBeds}`)).toEqual(['1:1', '2AC:1', '3:0']);
+    expect(isAcRoom(['AC', 'Attached bath'])).toBe(true);
+    expect(isAcRoom(['Air conditioned'])).toBe(true);
+    expect(isAcRoom(['Attached bath', 'Balcony'])).toBe(false);
+    expect(listingSlug('Sai Shree PG!', 'Kota')).toBe('sai-shree-pg-kota');
+  });
+
+  it('ranks listings with free beds first, then complete ones', async () => {
+    const { listingScore } = await import('../src');
+    const full = listingScore({ vacantBeds: 0, photos: 6, hasDescription: true, nearby: 3, amenities: 8, daysSinceUpdate: 0 });
+    const freeBare = listingScore({ vacantBeds: 1, photos: 0, hasDescription: false, nearby: 0, amenities: 0, daysSinceUpdate: 90 });
+    const freeRich = listingScore({ vacantBeds: 1, photos: 4, hasDescription: true, nearby: 2, amenities: 5, daysSinceUpdate: 2 });
+    expect(freeBare).toBeGreaterThan(full);
+    expect(freeRich).toBeGreaterThan(freeBare);
+  });
+});
