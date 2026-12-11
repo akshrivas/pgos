@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Gallery } from '../../../components/Gallery';
 import { notFound } from 'next/navigation';
 import { EnquiryForm } from '../../../components/EnquiryForm';
 import { getPartner, NotFound } from '../../../lib/api';
@@ -49,22 +50,7 @@ export default async function ServicePage({ params }: Props) {
         <Link href="/">Home</Link> / <Link href={`/${citySlug(p.city)}/services?category=${p.category}`}>{CATEGORY[p.category].plural} in {p.city}</Link> / {p.businessName}
       </div>
 
-      {p.photos.length ? (
-        <div className={`gallery${p.photos.length === 1 ? ' single' : ''}`}>
-          <img src={p.photos[0]} alt={`${p.businessName} photo 1`} />
-          {p.photos.length > 1 ? (
-            <div className="side">
-              {p.photos.slice(1, 3).map((src, i) => (
-                <img key={src} src={src} alt={`${p.businessName} photo ${i + 2}`} loading="lazy" />
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div className="gallery-empty" aria-hidden>
-          {CATEGORY[p.category].icon}
-        </div>
-      )}
+      <Gallery photos={p.photos} kind={p.category} seed={p.slug} name={p.businessName} />
 
       <div className="detail">
         <div>

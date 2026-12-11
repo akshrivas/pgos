@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Gallery } from '../../../components/Gallery';
 import { notFound } from 'next/navigation';
 import { EnquiryForm } from '../../../components/EnquiryForm';
 import { getListing, NotFound, type ListingDetail } from '../../../lib/api';
@@ -50,22 +51,7 @@ export default async function ListingPage({ params }: Props) {
         <Link href="/">Home</Link> / <Link href={`/${citySlug(l.city)}`}>{l.city}</Link> / {l.name}
       </div>
 
-      {l.photos.length ? (
-        <div className={`gallery${l.photos.length === 1 ? ' single' : ''}`}>
-          <img src={l.photos[0]} alt={`${l.name} photo 1`} />
-          {l.photos.length > 1 ? (
-            <div className="side">
-              {l.photos.slice(1, 3).map((p, i) => (
-                <img key={p} src={p} alt={`${l.name} photo ${i + 2}`} loading="lazy" />
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div className="gallery-empty" aria-hidden>
-          {l.name.charAt(0)}
-        </div>
-      )}
+      <Gallery photos={l.photos} kind={'ROOM'} seed={l.slug} name={l.name} extra={['LIBRARY', 'MESS']} />
 
       <div className="detail">
         <div>
@@ -98,7 +84,7 @@ export default async function ListingPage({ params }: Props) {
                         {SHARING_LABEL(o.sharing)}
                         {o.ac ? ' · AC' : ''}
                       </td>
-                      <td>{o.vacantBeds > 0 ? `${o.vacantBeds} free` : 'Full'}</td>
+                      <td>{o.vacantBeds > 0 ? <span className="free-pill">{o.vacantBeds} free</span> : <span className="full-pill">Full</span>}</td>
                       <td className="num">{rupees(o.fromRentPaise)}/mo</td>
                     </tr>
                   ))}
