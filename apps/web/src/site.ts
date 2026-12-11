@@ -1,6 +1,6 @@
 /** Brand and addresses for the customer website. Change the name here (or NEXT_PUBLIC_BRAND). */
 export const SITE = {
-  brand: process.env.NEXT_PUBLIC_BRAND ?? 'Viraj Stays',
+  brand: process.env.NEXT_PUBLIC_BRAND ?? 'Kota Nest',
   tagline: 'Find a PG with free beds today',
   /** Where this website is served, for links and the sitemap. */
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3100').replace(/\/$/, ''),
