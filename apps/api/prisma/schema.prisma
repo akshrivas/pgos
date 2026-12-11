@@ -739,9 +739,10 @@ model Partner {
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  enquiries   PartnerEnquiry[]
-  messPlans   MessPlan[]
-  messMembers MessMember[]
+  enquiries        PartnerEnquiry[]
+  messPlans        MessPlan[]
+  messMembers      MessMember[]
+  laundryCustomers LaundryCustomer[]
 
   @@index([phone])
   @@index([status, city, category])
@@ -951,4 +952,177 @@ model MessIdempotencyKey {
 
   @@id([partnerId, key])
   @@map("mess_idempotency_keys")
+}
+
+// ── Laundry Manager (LD-x): partner-scoped, RLS on app.partner_id ─────────
+
+enum LaundryUnit {
+  KG
+  PIECE
+}
+
+enum LaundryStatus {
+  RECEIVED
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+enum LaundryChargeKind {
+  ORDER
+  PLAN
+  EXTRA
+}
+
+/// Price list: wash & fold per kg, iron per piece…
+model LaundryService {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId  String      @map("partner_id") @db.Uuid
+  name       String
+  unit       LaundryUnit
+  pricePaise BigInt      @map("price_paise")
+  active     Boolean     @default(true)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([partnerId])
+  @@map("laundry_services")
+}
+
+/// Monthly plan with a kg quota.
+model LaundryPlan {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId  String   @map("partner_id") @db.Uuid
+  name       String
+  pricePaise BigInt   @map("price_paise")
+  quotaGrams Int      @map("quota_grams")
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customers LaundryCustomer[]
+
+  @@index([partnerId])
+  @@map("laundry_plans")
+}
+
+model LaundryCustomer {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId      String    @map("partner_id") @db.Uuid
+  name           String
+  phone          String
+  address        String    @default("")
+  note           String    @default("")
+  planId         String?   @map("plan_id") @db.Uuid
+  /// Monthly price agreed with this customer.
+  planPricePaise BigInt?   @map("plan_price_paise")
+  planStart      DateTime? @map("plan_start") @db.Date
+  /// Last day of the plan; null while it runs.
+  planEnd        DateTime? @map("plan_end") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  partner  Partner          @relation(fields: [partnerId], references: [id])
+  plan     LaundryPlan?     @relation(fields: [planId], references: [id])
+  orders   LaundryOrder[]
+  charges  LaundryCharge[]
+  payments LaundryPayment[]
+
+  @@index([partnerId])
+  @@map("laundry_customers")
+}
+
+/// Working record: status moves RECEIVED → READY → DELIVERED (or CANCELLED). Money is in laundry_charges.
+model LaundryOrder {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId    String        @map("partner_id") @db.Uuid
+  customerId   String        @map("customer_id") @db.Uuid
+  orderNo      Int           @map("order_no")
+  status       LaundryStatus @default(RECEIVED)
+  /// Priced lines: serviceId, name, unit, ratePaise, qty, coveredQty, amountPaise.
+  lines        Json
+  pieces       Int           @default(0)
+  grams        Int           @default(0)
+  coveredGrams Int           @default(0) @map("covered_grams")
+  totalPaise   BigInt        @map("total_paise")
+  receivedOn   DateTime      @map("received_on") @db.Date
+  readyBy      DateTime      @map("ready_by") @db.Date
+  readyAt      DateTime?     @map("ready_at") @db.Timestamptz(3)
+  deliveredAt  DateTime?     @map("delivered_at") @db.Timestamptz(3)
+  cancelReason String        @default("") @map("cancel_reason")
+  note         String        @default("")
+  createdBy    String?       @map("created_by") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer LaundryCustomer @relation(fields: [customerId], references: [id])
+
+  @@unique([partnerId, orderNo])
+  @@index([partnerId, status])
+  @@index([customerId])
+  @@map("laundry_orders")
+}
+
+/// Append-only. A mistake is fixed with a reversing row (negative amount).
+model LaundryCharge {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId        String            @map("partner_id") @db.Uuid
+  customerId       String            @map("customer_id") @db.Uuid
+  kind             LaundryChargeKind
+  amountPaise      BigInt            @map("amount_paise")
+  orderId          String?           @map("order_id") @db.Uuid
+  periodStart      DateTime?         @map("period_start") @db.Date
+  periodEnd        DateTime?         @map("period_end") @db.Date
+  dueDate          DateTime          @map("due_date") @db.Date
+  note             String            @default("")
+  reversesChargeId String?           @map("reverses_charge_id") @db.Uuid
+  createdBy        String?           @map("created_by") @db.Uuid
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  customer LaundryCustomer @relation(fields: [customerId], references: [id])
+
+  @@index([partnerId, customerId])
+  @@map("laundry_charges")
+}
+
+/// Append-only. A mistake is fixed with a reversing row (negative amount).
+model LaundryPayment {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId         String        @map("partner_id") @db.Uuid
+  customerId        String        @map("customer_id") @db.Uuid
+  amountPaise       BigInt        @map("amount_paise")
+  method            PaymentMethod
+  paidOn            DateTime      @map("paid_on") @db.Date
+  receiptNo         String?       @map("receipt_no")
+  note              String        @default("")
+  reversesPaymentId String?       @map("reverses_payment_id") @db.Uuid
+  createdBy         String?       @map("created_by") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  customer LaundryCustomer @relation(fields: [customerId], references: [id])
+
+  @@index([partnerId, customerId])
+  @@map("laundry_payments")
+}
+
+/// One row per partner: receipt and order counters, UPI ID.
+model LaundrySettings {
+  partnerId   String  @id @map("partner_id") @db.Uuid
+  lastReceipt Int     @default(0) @map("last_receipt")
+  lastOrder   Int     @default(0) @map("last_order")
+  upiId       String? @map("upi_id")
+
+  @@map("laundry_settings")
+}
+
+model LaundryIdempotencyKey {
+  partnerId    String   @map("partner_id") @db.Uuid
+  key          String   @db.Uuid
+  path         String
+  requestHash  String   @map("request_hash")
+  responseBody Json     @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([partnerId, key])
+  @@map("laundry_idempotency_keys")
 }

@@ -17,3 +17,4 @@ export * from './operations';
 export * from './listings';
 export * from './partners';
 export * from './mess';
+export * from './laundry';

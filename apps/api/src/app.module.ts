@@ -11,6 +11,7 @@ import { LegalController } from './legal/legal.controller';
 import { ListingsModule } from './listings/listings.module';
 import { PlatformModule } from './platform/platform.module';
 import { MessModule } from './mess/mess.module';
+import { LaundryModule } from './laundry/laundry.module';
 import { OrgModule } from './org/org.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PropertiesModule } from './properties/properties.module';
@@ -44,6 +45,7 @@ class ConfigModule {}
     ListingsModule,
     PlatformModule,
     MessModule,
+    LaundryModule,
   ],
   controllers: [HealthController, LegalController],
   providers: [

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { hasMessManager } from '@pgos/shared';
-import { Building2, Inbox, LogOut, Pencil, Store, UtensilsCrossed } from 'lucide-react-native';
+import { hasLaundryManager, hasMessManager } from '@pgos/shared';
+import { Building2, Inbox, LogOut, Pencil, Store, UtensilsCrossed, WashingMachine } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { REVIEW_TONE, type PartnerFull } from '../../src/features/platform';
@@ -74,6 +74,9 @@ export default function PartnerHome() {
               </View>
               {hasMessManager(p.category) ? (
                 <Button icon={UtensilsCrossed} title={t('mess.open')} onPress={() => router.push({ pathname: '/platform/mess', params: { pid: p.id } })} />
+              ) : null}
+              {hasLaundryManager(p.category) ? (
+                <Button icon={WashingMachine} title={t('laundry.open')} onPress={() => router.push({ pathname: '/platform/laundry', params: { pid: p.id } })} />
               ) : null}
             </Card>
           );

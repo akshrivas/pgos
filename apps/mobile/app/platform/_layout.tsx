@@ -28,6 +28,16 @@ export default function PlatformLayout() {
       <Stack.Screen name="mess-pay" options={{ title: t('mess.collect') }} />
       <Stack.Screen name="mess-dues" options={{ title: t('mess.duesTitle') }} />
       <Stack.Screen name="mess-plans" options={{ title: t('mess.plansTitle') }} />
+      <Stack.Screen name="laundry" options={{ title: '' }} />
+      <Stack.Screen name="laundry-order-new" options={{ title: t('laundry.newOrder') }} />
+      <Stack.Screen name="laundry-orders" options={{ title: t('laundry.ordersTitle') }} />
+      <Stack.Screen name="laundry-order" options={{ title: '' }} />
+      <Stack.Screen name="laundry-customers" options={{ title: t('laundry.customersTitle') }} />
+      <Stack.Screen name="laundry-customer-new" options={{ title: t('laundry.newCustomer') }} />
+      <Stack.Screen name="laundry-customer" options={{ title: '' }} />
+      <Stack.Screen name="laundry-pay" options={{ title: t('mess.collect') }} />
+      <Stack.Screen name="laundry-dues" options={{ title: t('mess.duesTitle') }} />
+      <Stack.Screen name="laundry-prices" options={{ title: t('laundry.pricesTitle') }} />
     </Stack>
   );
 }

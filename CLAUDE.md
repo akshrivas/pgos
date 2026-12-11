@@ -179,3 +179,11 @@ live data until a separate preview database is set up.
   reduce a monthly bill; it only lowers the cooking count. A PACK (meal card) is billed when bought and one meal is
   punched per serving. Receipts are `<initials>-00001` per partner (`mess_settings.last_receipt`).
   Demo seed adds plans and members for 9000020001 (mess) and 9000020002 (tiffin).
+- Laundry Manager (LD-1..LD-5) is the same idea for LAUNDRY partners (`/v1/laundry/:partnerId/*`, screens
+  `app/platform/laundry*.tsx`), on the same partner RLS (`laundry_*` tables, `withPartner`). Price list per kg or per
+  piece (`laundry_services`); orders are working records moving RECEIVED → READY → DELIVERED (one step back allowed;
+  CANCELLED reverses the ORDER charge). Kg is stored in grams; kg lines are charged to the rupee
+  (`priceLaundryOrder`). A monthly plan has a kg quota for each billed month (same anniversary billing as mess);
+  orders use the quota first and the order's `covered_grams` is frozen at creation. Plan changes apply from the next
+  bill; stopping sets `plan_end`; a restart bills from the restart day. `laundry_charges` / `laundry_payments` are
+  append-only; ORDER charges are undone only by cancelling the order. Demo seed fills 9000020005 and 9000020006.

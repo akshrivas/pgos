@@ -231,3 +231,52 @@ for (const m of MESS) {
   for (const [meal, text] of Object.entries(m.menu)) await call('PUT', `/v1/mess/${pid}/menu`, { date: today, meal, text });
   console.log(`seeded mess data for ${m.phone}: ${m.plans.length} plans, ${m.members.length} members`);
 }
+
+// ── Laundry Manager (LD-1..LD-5): price list, plans, customers and orders for the demo laundries ──
+const LAUNDRY = [
+  { phone: '9000020005', upiId: 'saafkapde@upi',
+    services: [['Wash & fold', 'KG', 60], ['Wash & iron', 'KG', 90], ['Iron only', 'PIECE', 10], ['Dry clean', 'PIECE', 120]],
+    plans: [['12 kg a month', 499, 12], ['20 kg a month', 999, 20]],
+    customers: [
+      ['Aman Verma', 'Sai Shree Residency, room 104', 0], ['Kunal Jain', 'Vidya Vihar Hostel, 203', 1], ['Priya Singh', 'Gayatri Girls PG, room 7', null],
+      ['Rohit Meena', 'Coral Park, Sai Shree 201', 0], ['Neha Kumari', 'Shanti Girls Hostel, 9', null], ['Saurabh Yadav', 'Landmark City, Scholars Nest 305', null],
+    ],
+    // [customer, [[service, qty (kg or pieces)]], pieces, stage]
+    orders: [
+      [0, [[0, 4.5], [2, 3]], 16, 'DELIVERED'], [1, [[1, 6]], 21, 'READY'], [2, [[0, 3], [3, 1]], 12, 'READY'], [3, [[0, 5.5]], 19, 'RECEIVED'],
+      [4, [[0, 2.5], [2, 6]], 11, 'RECEIVED'], [5, [[1, 4]], 14, 'RECEIVED'], [0, [[0, 3.2]], 10, 'RECEIVED'],
+    ] },
+  { phone: '9000020006', upiId: 'freshfold@upi',
+    services: [['Wash & fold', 'KG', 55], ['Iron only', 'PIECE', 8]],
+    plans: [['12 kg a month', 499, 12], ['25 kg a month', 899, 25]],
+    customers: [['Harsh Agarwal', 'Talwandi, Shiv PG 12', 1], ['Tanvi Bansal', 'Shanti Girls Hostel, 4', null]],
+    orders: [[0, [[0, 7]], 24, 'RECEIVED'], [1, [[0, 2], [1, 5]], 9, 'READY']] },
+];
+for (const l of LAUNDRY) {
+  const session = await loginAs(l.phone);
+  const pid = session.partners?.[0]?.id;
+  if (!pid) continue;
+  const base = `/v1/laundry/${pid}`;
+  if ((await call('GET', `${base}/services`)).length) {
+    console.log(`skip  laundry data for ${l.phone} (price list exists)`);
+    continue;
+  }
+  const services = [];
+  for (const [name, unit, price] of l.services) services.push((await call('POST', `${base}/services`, { name, unit, pricePaise: price * 100 })).id);
+  const plans = [];
+  for (const [name, price, kg] of l.plans) plans.push((await call('POST', `${base}/plans`, { name, pricePaise: price * 100, quotaGrams: kg * 1000 })).id);
+  await call('PUT', `${base}/settings`, { upiId: l.upiId });
+  const customers = [];
+  for (const [i, [name, address, plan]] of l.customers.entries()) {
+    const phone = `97${l.phone.slice(-2)}1${String(10000 + i)}`;
+    customers.push((await call('POST', `${base}/customers`, { name, phone, address, planId: plan === null ? null : plans[plan] }, true)).id);
+  }
+  for (const [c, items, pieces, stage] of l.orders) {
+    const body = { customerId: customers[c], items: items.map(([s, q]) => ({ serviceId: services[s], qty: l.services[s][1] === 'KG' ? Math.round(q * 10) * 100 : q })), pieces, readyBy: addDays(today, stage === 'RECEIVED' && c === 3 ? 0 : 2) };
+    const o = await call('POST', `${base}/orders`, body, true);
+    if (stage !== 'RECEIVED') await call('PUT', `${base}/orders/${o.id}/status`, { status: 'READY' });
+    if (stage === 'DELIVERED') await call('PUT', `${base}/orders/${o.id}/status`, { status: 'DELIVERED' });
+  }
+  await call('POST', `${base}/payments`, { customerId: customers[0], amountPaise: 49900, method: 'UPI', paidOn: today }, true);
+  console.log(`seeded laundry data for ${l.phone}: ${l.services.length} services, ${l.customers.length} customers, ${l.orders.length} orders`);
+}

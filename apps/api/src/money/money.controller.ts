@@ -1,3 +1,4 @@
+import { LaundryService } from '../laundry/laundry.service';
 import { MessService } from '../mess/mess.service';
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
 import {
@@ -123,12 +124,13 @@ export class ReceiptController {
   }
 }
 
-/** Daily job endpoint for Vercel Cron (06:00 IST): rent.generate, latefee.apply, then mess bills (MS-3). */
+/** Daily job endpoint for Vercel Cron (06:00 IST): rent.generate, latefee.apply, then mess (MS-3) and laundry plan (LD-4) bills. */
 @Controller('jobs')
 export class JobsController {
   constructor(
     private readonly jobs: JobsService,
     private readonly mess: MessService,
+    private readonly laundry: LaundryService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -142,6 +144,6 @@ export class JobsController {
       throw new ApiError('CRON_UNAUTHORIZED', 'Not allowed', undefined, 401);
     }
     const rent = await this.jobs.runDaily();
-    return { ...rent, ...(await this.mess.runDaily(rent.date)) };
+    return { ...rent, ...(await this.mess.runDaily(rent.date)), ...(await this.laundry.runDaily(rent.date)) };
   }
 }
