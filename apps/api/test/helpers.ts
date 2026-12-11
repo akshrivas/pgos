@@ -34,7 +34,7 @@ export async function createTestApp(): Promise<TestApp> {
 }
 
 const TABLES = [
-  'enquiries', 'property_listings', 'attendance_marks', 'audit_log', 'idempotency_keys', 'message_log', 'payment_allocations', 'deposit_entries', 'payments',
+  'partner_enquiries', 'partners', 'platform_audit', 'enquiries', 'property_listings', 'attendance_marks', 'audit_log', 'idempotency_keys', 'message_log', 'payment_allocations', 'deposit_entries', 'payments',
   'charges', 'stay_allocations', 'stays', 'tenants', 'expenses', 'receipt_counters', 'beds', 'rooms',
   'properties', 'invites', 'memberships', 'organizations', 'auth_sessions', 'otp_challenges', 'users',
 ];
@@ -51,6 +51,8 @@ export interface Session {
   user: { id: string; phone: string };
   memberships: { orgId: string; role: string; propertyIds: string[] }[];
   needsOnboarding: boolean;
+  isPlatformAdmin: boolean;
+  partners: { id: string; businessName: string; status: string }[];
 }
 
 export async function login(t: TestApp, phone: string): Promise<Session> {
@@ -80,4 +82,9 @@ export async function signUpOwner(t: TestApp, phone: string, extra: Record<strin
     })
     .expect(201);
   return { session, token: res.body.accessToken as string, orgId: res.body.currentOrgId as string, propertyId: res.body.property.id as string, body: res.body };
+}
+
+/** Platform admin review is tested in platform.e2e; other suites approve published listings directly. */
+export async function approveListings(t: TestApp): Promise<void> {
+  await t.prisma.asSystem((tx) => tx.propertyListing.updateMany({ where: { published: true }, data: { reviewStatus: 'APPROVED' } }));
 }

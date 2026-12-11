@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { BarChart3, Building2, CalendarCheck, Globe, History, Inbox, LogOut, MessageSquareText, SlidersHorizontal, UsersRound } from 'lucide-react-native';
+import { BarChart3, Building2, CalendarCheck, Globe, History, Inbox, LogOut, MessageSquareText, ShieldCheck, SlidersHorizontal, UsersRound } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { Language } from '@pgos/shared';
@@ -18,6 +18,7 @@ export default function More() {
   const logout = useAuth((s) => s.logout);
   const membership = useMembership();
   const isOwner = membership?.role === 'OWNER';
+  const isPlatformAdmin = useAuth((s) => s.isPlatformAdmin);
 
   const changeLanguage = useMutation({
     mutationFn: (language: Language) => api<{ user: UserInfo }>('/me', { method: 'PATCH', body: { language } }),
@@ -56,6 +57,17 @@ export default function More() {
             <ListItem icon={UsersRound} tone="info" title={t('more.team')} onPress={() => router.push('/team')} />
             <ListItem icon={SlidersHorizontal} tone="notice" title={t('more.rentSettings')} onPress={() => router.push('/rent-settings')} />
             <ListItem icon={MessageSquareText} tone="ink" title={t('more.templates')} onPress={() => router.push('/templates')} last />
+          </ListGroup>
+        </>
+      ) : null}
+
+      {isPlatformAdmin ? (
+        <>
+          <T w="semibold" className="mb-2 ml-1 text-xs uppercase text-ink-muted" style={{ letterSpacing: 0.8 }}>
+            {t('more.platform')}
+          </T>
+          <ListGroup>
+            <ListItem icon={ShieldCheck} tone="info" title={t('more.admin')} onPress={() => router.push('/platform/admin')} last />
           </ListGroup>
         </>
       ) : null}

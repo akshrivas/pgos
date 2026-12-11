@@ -30,10 +30,14 @@ export type ListingAmenity = (typeof LISTING_AMENITIES)[number];
 export const FOOD_OPTIONS = ['NONE', 'VEG', 'VEG_NONVEG'] as const;
 export type FoodOption = (typeof FOOD_OPTIONS)[number];
 
+/** Platform review of a public listing or partner: only APPROVED ones are public. */
+export const REVIEW_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+
 export const ENQUIRY_STATUSES = ['NEW', 'CONTACTED', 'CLOSED'] as const;
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
 
-const phone = z
+export const indianPhoneSchema = z
   .string()
   .trim()
   .transform((v, ctx) => {
@@ -45,7 +49,7 @@ const phone = z
     return p;
   });
 
-const httpsUrl = z.string().trim().url().refine((u) => u.startsWith('https://'), { message: 'URL_INVALID' });
+export const httpsUrlSchema = z.string().trim().url().refine((u) => u.startsWith('https://'), { message: 'URL_INVALID' });
 
 /** PUT /properties/:id/listing (Owner). */
 export const listingUpdateSchema = z.object({
@@ -58,9 +62,9 @@ export const listingUpdateSchema = z.object({
   /** "Allen Samarth – 400 m", one line each. */
   nearby: z.array(z.string().trim().min(2).max(80)).max(10).default([]),
   rules: z.string().trim().max(1000).default(''),
-  contactPhone: phone,
-  photos: z.array(httpsUrl).max(12).default([]),
-  mapUrl: httpsUrl.nullable().default(null),
+  contactPhone: indianPhoneSchema,
+  photos: z.array(httpsUrlSchema).max(12).default([]),
+  mapUrl: httpsUrlSchema.nullable().default(null),
 });
 export type ListingUpdateInput = z.infer<typeof listingUpdateSchema>;
 
@@ -89,8 +93,10 @@ export type PublicSearchInput = z.infer<typeof publicSearchSchema>;
 /** POST /public/listings/:slug/enquiries — a student or parent asks about a PG. */
 export const enquiryCreateSchema = z.object({
   name: z.string().trim().min(2).max(80),
-  phone,
+  phone: indianPhoneSchema,
   message: z.string().trim().max(500).optional(),
+  /** The student agrees to share their number with this PG (Marketplace FSD §9). */
+  consent: z.literal(true, { errorMap: () => ({ message: 'CONSENT_REQUIRED' }) }),
   moveIn: z.string().refine(isLocalDate, { message: 'DATE_INVALID' }).optional(),
   sharing: z.number().int().min(1).max(6).optional(),
 });

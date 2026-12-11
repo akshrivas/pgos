@@ -1,6 +1,6 @@
-import { formatINR, LISTING_AMENITIES, type FoodOption, type ListingAmenity, type ListingSummary } from '@pgos/shared';
+import { formatINR, LISTING_AMENITIES, type FoodOption, type ListingAmenity, type ListingSummary, type ReviewStatus } from '@pgos/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ExternalLink, Globe, Share2 } from 'lucide-react-native';
+import { BadgeCheck, Check, ExternalLink, Globe, Share2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, Share, View } from 'react-native';
@@ -26,7 +26,12 @@ interface Listing {
   photos: string[];
   mapUrl: string | null;
   summary: ListingSummary;
+  reviewStatus: ReviewStatus;
+  reviewNote: string | null;
+  verified: boolean;
 }
+
+const REVIEW_PILL = { PENDING: 'notice', APPROVED: 'occupied', REJECTED: 'blocked', SUSPENDED: 'blocked' } as const;
 
 const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -38,11 +43,12 @@ export default function ListingScreen() {
   const { property, properties } = useSelectedProperty(false);
   const key = ['org', orgId, 'listing', property?.id ?? ''] as const;
   const q = useQuery({ queryKey: key, queryFn: () => api<Listing>(`/properties/${property!.id}/listing`), enabled: !!orgId && !!property });
-  const [d, setD] = useState<Omit<Listing, 'nearby' | 'photos' | 'summary' | 'exists' | 'slug'> & { nearby: string; photos: string; mapUrl: string } | null>(null);
+  const [d, setD] = useState<Omit<Listing, 'nearby' | 'photos' | 'summary' | 'exists' | 'slug' | 'reviewStatus' | 'reviewNote' | 'verified'> & { nearby: string; photos: string; mapUrl: string } | null>(null);
   useEffect(() => {
     if (!q.data) return;
     const l = q.data;
-    setD({ ...l, nearby: l.nearby.join('\n'), photos: l.photos.join('\n'), mapUrl: l.mapUrl ?? '', contactPhone: l.contactPhone.replace(/^\+91/, '') });
+    const { reviewStatus: _r, reviewNote: _n, verified: _v, summary: _s, exists: _e, slug: _slug, ...rest } = l;
+    setD({ ...rest, nearby: l.nearby.join('\n'), photos: l.photos.join('\n'), mapUrl: l.mapUrl ?? '', contactPhone: l.contactPhone.replace(/^\+91/, '') });
   }, [q.data]);
 
   const save = useMutation({
@@ -74,15 +80,31 @@ export default function ListingScreen() {
             </T>
             <T className="text-[13px] text-ink-muted">{t('listing.live', { free: s.vacantBeds, total: s.totalBeds })}</T>
           </View>
-          <Pill tone={q.data.published ? 'occupied' : 'ink'} label={q.data.published ? t('listing.published') : t('listing.draft')} />
+          <Pill tone={!q.data.published ? 'ink' : REVIEW_PILL[q.data.reviewStatus]} label={!q.data.published ? t('listing.draft') : q.data.reviewStatus === 'APPROVED' ? t('listing.published') : t(`listing.review.${q.data.reviewStatus}`)} />
         </View>
+        {q.data.published ? <T className="mt-3 text-[13px] text-ink-soft">{t(`listing.reviewHint.${q.data.reviewStatus}`)}</T> : null}
+        {q.data.published && q.data.reviewNote && (q.data.reviewStatus === 'REJECTED' || q.data.reviewStatus === 'SUSPENDED') ? (
+          <View className="mt-2 rounded-xl bg-notice-bg p-3">
+            <T w="medium" className="text-[13px] text-notice">
+              {t('listing.teamNote', { note: q.data.reviewNote })}
+            </T>
+          </View>
+        ) : null}
+        {q.data.verified ? (
+          <View className="mt-2 flex-row items-center gap-1">
+            <BadgeCheck size={14} color="#1d4ed8" />
+            <T w="medium" className="text-xs" style={{ color: '#1d4ed8' }}>
+              {t('listing.verified')}
+            </T>
+          </View>
+        ) : null}
         {s.minRentPaise !== null ? (
           <T className="mt-3 text-[13px] text-ink-soft">
             {t('listing.rentRange', { from: formatINR(s.minRentPaise), to: formatINR(s.maxRentPaise ?? s.minRentPaise) })}
           </T>
         ) : null}
         <T className="mt-2 text-xs text-ink-muted">{t('listing.liveHint')}</T>
-        {q.data.published && url ? (
+        {q.data.published && q.data.reviewStatus === 'APPROVED' && url ? (
           <View className="mt-3 flex-row gap-2">
             <View className="flex-1">
               <Button variant="secondary" size="md" icon={ExternalLink} title={t('listing.open')} onPress={() => void Linking.openURL(url)} />

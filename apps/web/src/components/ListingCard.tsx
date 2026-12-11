@@ -24,6 +24,7 @@ export function ListingCard({ l }: { l: ListingCardData }) {
         </div>
         {l.headline ? <p style={{ color: 'var(--soft)' }}>{l.headline}</p> : null}
         <div className="chips">
+          {l.verified ? <span className="chip chip-verified">Verified</span> : null}
           {s.vacantBeds > 0 ? <span className="chip chip-live">{s.vacantBeds === 1 ? '1 bed free now' : `${s.vacantBeds} beds free now`}</span> : <span className="chip chip-full">Full right now</span>}
           {s.hasAc ? <span className="chip">AC rooms</span> : null}
           {l.food !== 'NONE' ? <span className="chip">{FOOD_LABEL[l.food]}</span> : null}

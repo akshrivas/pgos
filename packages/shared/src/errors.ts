@@ -41,6 +41,7 @@ export const ERROR_CODES = [
   'NO_GUARDIAN_PHONE',
   'TOO_MANY_REQUESTS',
   'SLUG_TAKEN',
+  'NOTE_REQUIRED',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

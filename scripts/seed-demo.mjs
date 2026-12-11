@@ -6,6 +6,8 @@
  *   API_URL=https://pgos-virid.vercel.app node scripts/seed-demo.mjs
  *
  * Owner logins use fixed numbers 9000010001… so running it again skips PGs that already exist.
+ * Partners (mess, tiffin, laundry…) log in with 9000020001…; the demo platform admin is 9000019999
+ * (set PLATFORM_ADMIN_PHONES=9000019999 on the demo API), which approves what this script creates.
  */
 const API = (process.env.API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
@@ -59,9 +61,8 @@ async function call(method, path, body, idem = false) {
   return json;
 }
 
-let student = 0;
-for (const [i, p] of PGS.entries()) {
-  const phone = String(9000010001 + i);
+/** Demo OTP login; sets the bearer token. Refuses to run against a non-demo API. */
+async function loginAs(phone) {
   token = null;
   let otp;
   for (;;) {
@@ -78,6 +79,13 @@ for (const [i, p] of PGS.entries()) {
   if (!otp.demoCode) throw new Error('The API is not in demo mode (no demoCode). Stopping: this script is for demo environments only.');
   const session = await call('POST', '/v1/auth/otp/verify', { phone, code: otp.demoCode, deviceId: 'seed-demo' });
   token = session.accessToken;
+  return session;
+}
+
+let student = 0;
+for (const [i, p] of PGS.entries()) {
+  const phone = String(9000010001 + i);
+  const session = await loginAs(phone);
   if (!session.needsOnboarding) {
     console.log(`skip  ${p.name} (already seeded)`);
     continue;
@@ -115,4 +123,71 @@ for (const [i, p] of PGS.entries()) {
     mapUrl: null,
   });
   console.log(`seeded ${p.name}: ${beds.length} beds, ${beds.length - fill} free (owner login ${phone})`);
+}
+
+// ── Partners: student services around the PGs ────────────────────────────
+const PARTNERS = [
+  { businessName: 'Maa Annapurna Mess', contactName: 'Sunita Devi', category: 'MESS', locality: 'Indra Vihar', price: 3200, unit: 'MONTH', verified: true,
+    headline: 'Ghar jaisa veg khana, two meals a day', timings: 'Lunch 12–2:30, dinner 7:30–10', offerings: ['2 meals a day – ₹3,200/month', 'Sunday special thali', 'Single meal – ₹80'] },
+  { businessName: 'Rajasthani Rasoi Tiffin', contactName: 'Mahesh Joshi', category: 'TIFFIN', locality: 'Talwandi', price: 2800, unit: 'MONTH',
+    headline: 'Hot tiffin delivered to your PG gate', timings: 'Delivery 1 pm and 8 pm', offerings: ['Lunch + dinner – ₹2,800/month', 'Dinner only – ₹1,600/month'] },
+  { businessName: 'Ghar Ka Khana Tiffin Service', contactName: 'Rekha Sharma', category: 'TIFFIN', locality: 'Landmark City', price: 3000, unit: 'MONTH', verified: true,
+    headline: 'Less oil, less spice, made by a family', timings: 'Delivery 12:30 pm and 8:30 pm', offerings: ['Lunch + dinner – ₹3,000/month', 'Jain food on request'] },
+  { businessName: 'Sharma Bhojnalaya', contactName: 'Ramesh Sharma', category: 'MESS', locality: 'Rajeev Gandhi Nagar', price: 90, unit: 'MEAL', available: false,
+    headline: 'Unlimited thali near Motion', timings: '11 am – 3 pm, 7 pm – 10:30 pm', offerings: ['Unlimited thali – ₹90', 'Monthly pass – ₹3,400'] },
+  { businessName: 'Saaf Kapde Laundry', contactName: 'Imran Khan', category: 'LAUNDRY', locality: 'Coral Park', price: 60, unit: 'KG', verified: true,
+    headline: 'Pickup from your PG, back in 48 hours', timings: 'Pickup 8–10 am daily', offerings: ['Wash and fold – ₹60/kg', 'Iron – ₹10/piece', 'Monthly 20 kg – ₹999'] },
+  { businessName: 'Fresh Fold Laundry', contactName: 'Pooja Verma', category: 'LAUNDRY', locality: 'Landmark City', price: 499, unit: 'MONTH',
+    headline: 'Monthly laundry plan for students', timings: 'Pickup Mon, Wed, Fri', offerings: ['12 kg a month – ₹499', '25 kg a month – ₹899'] },
+  { businessName: 'StudyHub Library', contactName: 'Ankit Jain', category: 'LIBRARY', locality: 'Vigyan Nagar', price: 1200, unit: 'MONTH', verified: true,
+    headline: 'Silent AC library, open 6 am to midnight', timings: '6 am – 12 midnight, all days', offerings: ['Reserved desk – ₹1,200/month', 'Open seat – ₹800/month', 'Wi-Fi, lockers, RO water'] },
+  { businessName: 'Shanti Self-Study Centre', contactName: 'Neha Gupta', category: 'LIBRARY', locality: 'Talwandi', price: 900, unit: 'MONTH',
+    headline: 'Girls-only study hall with CCTV', timings: '7 am – 10 pm', offerings: ['Desk with lamp – ₹900/month'] },
+  { businessName: 'Jal Seva RO Water', contactName: 'Suresh Meena', category: 'ESSENTIALS', locality: 'Indra Vihar', price: 30, unit: 'ITEM',
+    headline: '20-litre RO water cans delivered to your room', timings: '7 am – 8 pm', offerings: ['20 L can – ₹30', 'Monthly 15 cans – ₹399'] },
+  { businessName: 'Kota Student Rides', contactName: 'Vikram Singh', category: 'TRANSPORT', locality: 'Kunhadi', price: 1500, unit: 'MONTH', pending: true,
+    headline: 'Monthly e-rickshaw to Allen and Resonance', timings: 'Morning and evening batches', offerings: ['Monthly pass – ₹1,500'] },
+];
+
+for (const [i, p] of PARTNERS.entries()) {
+  const phone = String(9000020001 + i);
+  const session = await loginAs(phone);
+  if (session.partners?.length) {
+    console.log(`skip  ${p.businessName} (already applied)`);
+    continue;
+  }
+  await call('POST', '/v1/public/partners/apply', {
+    businessName: p.businessName, contactName: p.contactName, phone, category: p.category, city: 'Kota', locality: p.locality,
+    description: `${p.headline}. ${p.offerings.join('. ')}.`, priceFromPaise: p.price * 100, priceUnit: p.unit, consent: true,
+  });
+  const id = (await call('GET', '/v1/partner'))[0].id;
+  await call('PUT', `/v1/partner/${id}`, {
+    businessName: p.businessName, contactName: p.contactName, category: p.category, city: 'Kota', locality: p.locality, headline: p.headline,
+    description: `${p.headline}. Run by ${p.contactName} for students in ${p.locality} and nearby. Call or WhatsApp to start.`,
+    priceFromPaise: p.price * 100, priceUnit: p.unit, timings: p.timings, offerings: p.offerings, photos: [], mapUrl: null, contactPhone: phone,
+    available: p.available ?? true,
+  });
+  console.log(`applied ${p.businessName} (partner login ${phone})`);
+}
+
+// ── Platform admin approves what the demo needs live ──────────────────────
+const admin = await loginAs('9000019999');
+if (!admin.isPlatformAdmin) {
+  console.log('note  9000019999 is not a platform admin on this API (set PLATFORM_ADMIN_PHONES); new items stay in review.');
+} else {
+  const keepPending = new Set(PARTNERS.filter((p) => p.pending).map((p) => p.businessName));
+  const verified = new Set(PARTNERS.filter((p) => p.verified).map((p) => p.businessName));
+  for (const p of await call('GET', '/v1/admin/partners?status=PENDING')) {
+    if (keepPending.has(p.businessName)) continue;
+    await call('POST', `/v1/admin/partners/${p.id}/review`, { status: 'APPROVED', verified: verified.has(p.businessName) });
+    console.log(`approved ${p.businessName}`);
+  }
+  const verifiedPgs = new Set(['Sai Shree Residency', 'Shanti Girls Hostel', 'Vidya Vihar Hostel']);
+  for (const l of await call('GET', '/v1/admin/listings?status=PENDING')) {
+    await call('POST', `/v1/admin/listings/${l.id}/review`, { status: 'APPROVED', verified: verifiedPgs.has(l.name) });
+    console.log(`approved ${l.name}`);
+  }
+  for (const l of await call('GET', '/v1/admin/listings?status=APPROVED')) {
+    if (verifiedPgs.has(l.name) && !l.verified) await call('POST', `/v1/admin/listings/${l.id}/review`, { status: 'APPROVED', verified: true });
+  }
 }

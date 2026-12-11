@@ -21,6 +21,8 @@ const schema = z.object({
   ID_ENCRYPTION_KEY: z.string().optional(),
   /** Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` to the daily job. */
   CRON_SECRET: z.string().min(16).optional(),
+  /** Platform admins (review listings and partners): comma-separated phones, e.g. "9876543210,+919812345678". */
+  PLATFORM_ADMIN_PHONES: z.string().default(''),
 });
 
 export type AppConfig = z.infer<typeof schema>;

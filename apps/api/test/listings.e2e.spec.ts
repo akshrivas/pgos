@@ -1,6 +1,6 @@
 import { rupees, todayIST } from '@pgos/shared';
 import { randomUUID } from 'node:crypto';
-import { bearer, createTestApp, login, resetDb, signUpOwner, type TestApp } from './helpers';
+import { approveListings, bearer, createTestApp, login, resetDb, signUpOwner, type TestApp } from './helpers';
 
 /** Customer website: listings with live vacancy, search, enquiries. */
 describe('Public listings and enquiries', () => {
@@ -45,7 +45,10 @@ describe('Public listings and enquiries', () => {
     await t.http().get('/v1/public/listings/sai-shree-pg-kota').expect(404);
 
     const saved = await t.http().put(`/v1/properties/${owner.propertyId}/listing`).set(h).send(listing()).expect(200);
-    expect(saved.body).toMatchObject({ exists: true, published: true, contactPhone: '+919876500001' });
+    expect(saved.body).toMatchObject({ exists: true, published: true, contactPhone: '+919876500001', reviewStatus: 'PENDING', verified: false });
+    // Published but not yet approved by the platform: still hidden.
+    expect((await t.http().get('/v1/public/listings?city=Kota').expect(200)).body.count).toBe(0);
+    await approveListings(t);
 
     // A tenant checks in: one bed fewer, live.
     const grid = await t.http().get(`/v1/properties/${owner.propertyId}/rooms`).set(h).expect(200);
@@ -77,6 +80,7 @@ describe('Public listings and enquiries', () => {
     await t.http().put(`/v1/properties/${b.owner.propertyId}/listing`).set(b.h).send(listing({ locality: 'Landmark City', food: 'NONE', nearby: [] })).expect(200);
     const c = await setup('9876543212', 'Pune', 'Pune PG');
     await t.http().put(`/v1/properties/${c.owner.propertyId}/listing`).set(c.h).send(listing()).expect(200);
+    await approveListings(t);
 
     const names = async (qs: string) => (await t.http().get(`/v1/public/listings?city=Kota${qs}`).expect(200)).body.items.map((i: { name: string }) => i.name);
     expect((await names('')).sort()).toEqual(['Sai Shree PG', 'Shanti Girls Hostel']);
@@ -96,24 +100,29 @@ describe('Public listings and enquiries', () => {
   it('a student enquires; the owner sees it; a phone is limited to 3 a day per PG', async () => {
     const { owner, h } = await setup();
     await t.http().put(`/v1/properties/${owner.propertyId}/listing`).set(h).send(listing()).expect(200);
-    const res = await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000', sharing: 2, moveIn: todayIST(), message: 'For my son' }).expect(201);
+    await approveListings(t);
+    // Consent to share the number is required (Marketplace FSD §9).
+    const noConsent = await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000' }).expect(400);
+    expect(JSON.stringify(noConsent.body)).toContain('CONSENT_REQUIRED');
+    const res = await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000', sharing: 2, moveIn: todayIST(), message: 'For my son', consent: true }).expect(201);
     expect(res.body.whatsappUrl).toMatch(/^https:\/\/wa\.me\/919876500001\?text=Hello%2C%20I%20am%20Amit/);
 
     const list = await t.http().get('/v1/enquiries').set(h).expect(200);
     expect(list.body[0]).toMatchObject({ name: 'Amit', phone: '+919123400000', sharing: 2, status: 'NEW', propertyName: 'Sai Shree PG' });
     await t.http().patch(`/v1/enquiries/${list.body[0].id}`).set(h).send({ status: 'CONTACTED' }).expect(200);
 
-    await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000' }).expect(201);
-    await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000' }).expect(201);
-    const limited = await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000' }).expect(429);
+    await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000', consent: true }).expect(201);
+    await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000', consent: true }).expect(201);
+    const limited = await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000', consent: true }).expect(429);
     expect(limited.body.code).toBe('TOO_MANY_REQUESTS');
-    await t.http().post('/v1/public/listings/no-such-pg/enquiries').send({ name: 'Amit', phone: '9123400001' }).expect(404);
+    await t.http().post('/v1/public/listings/no-such-pg/enquiries').send({ name: 'Amit', phone: '9123400001', consent: true }).expect(404);
   });
 
   it('only the Owner edits the listing; a Manager sees enquiries; other orgs see nothing', async () => {
     const { owner, h } = await setup();
     await t.http().put(`/v1/properties/${owner.propertyId}/listing`).set(h).send(listing()).expect(200);
-    await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000' }).expect(201);
+    await approveListings(t);
+    await t.http().post('/v1/public/listings/sai-shree-pg-kota/enquiries').send({ name: 'Amit', phone: '9123400000', consent: true }).expect(201);
     await t.http().post('/v1/org/invites').set(h).send({ phone: '9123456789', propertyIds: [owner.propertyId] }).expect(201);
     const m = bearer((await login(t, '9123456789')).accessToken);
     await t.http().put(`/v1/properties/${owner.propertyId}/listing`).set(m).send(listing()).expect(403);

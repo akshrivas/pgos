@@ -1,4 +1,4 @@
-import { formatINR, type FoodOption, type GenderType, type ListingAmenity } from '@pgos/shared';
+import { formatINR, type FoodOption, type GenderType, type ListingAmenity, type PartnerCategory, type PriceUnit } from '@pgos/shared';
 
 export const rupees = (paise: number) => formatINR(paise);
 
@@ -19,3 +19,17 @@ export const cityName = (slug: string) =>
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
     .join(' ');
 export const citySlug = (city: string) => city.trim().toLowerCase().replace(/\s+/g, '-');
+
+/** Student services. `plural` heads a directory page, `one` labels a single business. */
+export const CATEGORY: Record<PartnerCategory, { plural: string; one: string; icon: string; blurb: string }> = {
+  MESS: { plural: 'Mess', one: 'Mess', icon: '🍛', blurb: 'Monthly meal plans near you' },
+  TIFFIN: { plural: 'Tiffin', one: 'Tiffin service', icon: '🥡', blurb: 'Home food delivered to your PG' },
+  LAUNDRY: { plural: 'Laundry', one: 'Laundry', icon: '🧺', blurb: 'Wash, dry and fold, pickup and drop' },
+  LIBRARY: { plural: 'Study spaces', one: 'Library / study space', icon: '📚', blurb: 'Quiet seats with Wi-Fi and AC' },
+  TRANSPORT: { plural: 'Transport', one: 'Transport', icon: '🛺', blurb: 'Monthly rides to coaching' },
+  ESSENTIALS: { plural: 'Essentials', one: 'Essentials', icon: '🛒', blurb: 'Water, groceries and stationery' },
+  OTHER: { plural: 'Other services', one: 'Service', icon: '✨', blurb: 'More help for students' },
+};
+
+export const PRICE_UNIT: Record<PriceUnit, string> = { MONTH: 'month', DAY: 'day', MEAL: 'meal', KG: 'kg', TRIP: 'trip', ITEM: 'item' };
+export const priceLabel = (paise: number | null, unit: PriceUnit) => (paise === null ? null : `${rupees(paise)} / ${PRICE_UNIT[unit]}`);

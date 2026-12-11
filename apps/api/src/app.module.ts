@@ -9,6 +9,7 @@ import { APP_CONFIG, loadConfig, type AppConfig } from './config';
 import { HealthController } from './health.controller';
 import { LegalController } from './legal/legal.controller';
 import { ListingsModule } from './listings/listings.module';
+import { PlatformModule } from './platform/platform.module';
 import { OrgModule } from './org/org.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PropertiesModule } from './properties/properties.module';
@@ -40,6 +41,7 @@ class ConfigModule {}
     MoneyModule,
     OperationsModule,
     ListingsModule,
+    PlatformModule,
   ],
   controllers: [HealthController, LegalController],
   providers: [

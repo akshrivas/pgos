@@ -124,6 +124,32 @@ enum FoodOption {
   VEG_NONVEG
 }
 
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum PartnerCategory {
+  MESS
+  TIFFIN
+  LAUNDRY
+  LIBRARY
+  TRANSPORT
+  ESSENTIALS
+  OTHER
+}
+
+enum PriceUnit {
+  MONTH
+  DAY
+  MEAL
+  KG
+  TRIP
+  ITEM
+}
+
 enum EnquiryStatus {
   NEW
   CONTACTED
@@ -574,12 +600,19 @@ model PropertyListing {
   photos       String[]   @default([])
   mapUrl       String?    @map("map_url")
   publishedAt  DateTime?  @map("published_at") @db.Timestamptz(3)
+  /// Platform review (Marketplace FSD §11): only APPROVED listings are public.
+  reviewStatus ReviewStatus @default(PENDING) @map("review_status")
+  reviewNote   String?      @map("review_note")
+  reviewedAt   DateTime?    @map("reviewed_at") @db.Timestamptz(3)
+  /// Set by a platform admin after the team has checked the property in person.
+  verifiedAt   DateTime?    @map("verified_at") @db.Timestamptz(3)
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
 
   @@index([published])
+  @@index([reviewStatus])
   @@map("property_listings")
 }
 
@@ -594,6 +627,8 @@ model Enquiry {
   moveIn     DateTime?     @map("move_in") @db.Date
   sharing    Int?
   status     EnquiryStatus @default(NEW)
+  /// The student agreed to share their number with this PG.
+  consentAt  DateTime?     @map("consent_at") @db.Timestamptz(3)
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -669,4 +704,78 @@ model IdempotencyKey {
 
   @@id([orgId, key])
   @@map("idempotency_keys")
+}
+
+/// A service business for students (mess, tiffin, laundry, library, transport, essentials).
+/// Platform-level, not org data: no org_id and no RLS. Access is checked in PartnersService
+/// (the login phone owns the record; platform admins review it).
+model Partner {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug           String          @unique
+  /// The phone that applied and logs in to manage this business.
+  phone          String
+  contactName    String          @map("contact_name")
+  businessName   String          @map("business_name")
+  category       PartnerCategory
+  city           String
+  locality       String          @default("")
+  headline       String          @default("")
+  description    String          @default("")
+  priceFromPaise BigInt?         @map("price_from_paise")
+  priceUnit      PriceUnit       @default(MONTH) @map("price_unit")
+  timings        String          @default("")
+  offerings      String[]        @default([])
+  photos         String[]        @default([])
+  mapUrl         String?         @map("map_url")
+  /// WhatsApp number shown to students.
+  contactPhone   String          @map("contact_phone")
+  /// "Taking new students now" — the partner flips it.
+  available      Boolean         @default(true)
+  status         ReviewStatus    @default(PENDING)
+  reviewNote     String?         @map("review_note")
+  reviewedAt     DateTime?       @map("reviewed_at") @db.Timestamptz(3)
+  verifiedAt     DateTime?       @map("verified_at") @db.Timestamptz(3)
+  consentAt      DateTime        @map("consent_at") @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  enquiries PartnerEnquiry[]
+
+  @@index([phone])
+  @@index([status, city, category])
+  @@map("partners")
+}
+
+model PartnerEnquiry {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId String        @map("partner_id") @db.Uuid
+  name      String
+  phone     String
+  message   String?
+  status    EnquiryStatus @default(NEW)
+  consentAt DateTime      @map("consent_at") @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+
+  @@index([partnerId, createdAt])
+  @@index([phone, partnerId, createdAt])
+  @@map("partner_enquiries")
+}
+
+/// Actions by platform admins and partners (append-only, like audit_log).
+model PlatformAudit {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorUserId String   @map("actor_user_id") @db.Uuid
+  action      String
+  entity      String
+  entityId    String?  @map("entity_id") @db.Uuid
+  before      Json?
+  after       Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entity, entityId, createdAt])
+  @@index([createdAt])
+  @@map("platform_audit")
 }

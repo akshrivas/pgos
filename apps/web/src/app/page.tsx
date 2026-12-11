@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getCities } from '../lib/api';
-import { citySlug } from '../lib/format';
-import { SITE } from '../site';
+import { PARTNER_CATEGORIES } from '@pgos/shared';
+import { CATEGORY, citySlug } from '../lib/format';
 
 export const revalidate = 300;
 
@@ -46,6 +46,26 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="section">
+        <div className="wrap">
+          <h2>Everything a student needs in {options[0]!.city}</h2>
+          <div className="tiles">
+            <Link href={`/${citySlug(options[0]!.city)}`} className="tile tile-main">
+              <span aria-hidden>🏠</span>
+              <b>PGs &amp; hostels</b>
+              <small>Live free beds</small>
+            </Link>
+            {PARTNER_CATEGORIES.filter((c) => c !== 'OTHER').map((c) => (
+              <Link key={c} href={`/${citySlug(options[0]!.city)}/services?category=${c}`} className="tile">
+                <span aria-hidden>{CATEGORY[c].icon}</span>
+                <b>{CATEGORY[c].plural}</b>
+                <small>{CATEGORY[c].blurb}</small>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {cities.length ? (
         <section className="section">
           <div className="wrap">
@@ -66,12 +86,12 @@ export default async function Home() {
         <div className="wrap">
           <div className="owners">
             <div>
-              <h2>Run a PG or hostel?</h2>
-              <p>Manage rent, receipts and dues in one app, and fill empty beds from this site. Free to start.</p>
+              <h2>Run a PG, mess or student service?</h2>
+              <p>PG owners manage rent, receipts and dues in one app and fill empty beds from this site. Mess, tiffin, laundry and libraries reach students here. Free to start.</p>
             </div>
-            <a className="btn btn-brand" href={SITE.ownerApp}>
-              List your PG
-            </a>
+            <Link className="btn btn-brand" href="/partner">
+              List your business
+            </Link>
           </div>
         </div>
       </section>

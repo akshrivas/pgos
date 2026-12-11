@@ -6,7 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: `${SITE.brand} · ${SITE.tagline}`, template: `%s · ${SITE.brand}` },
-  description: 'Verified PGs and hostels with live free beds. See rent, food and facilities, and talk to the owner on WhatsApp. No brokerage.',
+  description: 'PGs and hostels with live free beds, plus mess, tiffin, laundry and study spaces for students. Talk to owners on WhatsApp. No brokerage.',
   openGraph: { siteName: SITE.brand, type: 'website' },
 };
 
@@ -30,9 +30,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {SITE.brand}
             </Link>
             <nav>
-              <a className="btn btn-ghost" href={SITE.ownerApp}>
-                List your PG
-              </a>
+              <Link className="btn btn-ghost" href="/partner">
+                List your business
+              </Link>
             </nav>
           </div>
         </header>
@@ -51,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <a href={`${SITE.api}/terms`}>Terms</a>
               <a href={`${SITE.api}/privacy`}>Privacy</a>
               <a href={SITE.ownerApp}>For PG owners</a>
+              <Link href="/partner">For partners</Link>
             </nav>
           </div>
         </footer>

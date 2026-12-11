@@ -15,3 +15,4 @@ export * from './tenants';
 export * from './payments';
 export * from './operations';
 export * from './listings';
+export * from './partners';

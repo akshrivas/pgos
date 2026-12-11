@@ -13,6 +13,7 @@ import { Brand } from '../src/features/Brand';
 
 export default function RootLayout() {
   const status = useAuth((s) => s.status);
+  const isPlatformAdmin = useAuth((s) => s.isPlatformAdmin);
   const boot = useAuth((s) => s.boot);
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
 
@@ -39,6 +40,9 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F5F6F8' } }}>
             <Stack.Protected guard={status === 'signedIn'}>
               <Stack.Screen name="(app)" />
+            </Stack.Protected>
+            <Stack.Protected guard={status === 'partner' || status === 'admin' || (status === 'signedIn' && isPlatformAdmin)}>
+              <Stack.Screen name="platform" />
             </Stack.Protected>
             <Stack.Protected guard={status === 'onboarding'}>
               <Stack.Screen name="onboarding/index" />

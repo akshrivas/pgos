@@ -2,11 +2,15 @@
 
 import { useState } from 'react';
 
-/** Ask about a room: the owner sees it in their app, and WhatsApp opens with the message ready. */
-export function EnquiryForm({ slug, sharings, demo = false }: { slug: string; sharings: number[]; demo?: boolean }) {
+/**
+ * Ask a PG owner or a service partner. The owner/partner sees it in their app, and WhatsApp opens
+ * with the message ready. The student must agree to share their number (consent is recorded).
+ */
+export function EnquiryForm({ slug, kind = 'pg', sharings = [], demo = false }: { slug: string; kind?: 'pg' | 'partner'; sharings?: number[]; demo?: boolean }) {
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [error, setError] = useState('');
   const [wa, setWa] = useState<string | null>(null);
+  const who = kind === 'pg' ? 'owner' : 'business';
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -18,14 +22,15 @@ export function EnquiryForm({ slug, sharings, demo = false }: { slug: string; sh
       sharing: f.get('sharing') ? Number(f.get('sharing')) : undefined,
       moveIn: f.get('moveIn') ? String(f.get('moveIn')) : undefined,
       message: String(f.get('message') ?? '').trim() || undefined,
+      consent: f.get('consent') === 'on',
     };
-    const res = await fetch(`/api/enquiry?slug=${encodeURIComponent(slug)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    const res = await fetch(`/api/enquiry?slug=${encodeURIComponent(slug)}&kind=${kind}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
     const json = res ? await res.json().catch(() => null) : null;
     if (!res || !res.ok) {
       setState('error');
       setError(
         json?.code === 'TOO_MANY_REQUESTS'
-          ? 'You have already asked this PG a few times today. The owner will get back to you.'
+          ? `You have already asked a few times today. The ${who} will get back to you.`
           : json?.code === 'VALIDATION_FAILED'
             ? 'Please check your name and a 10-digit mobile number.'
             : 'Could not send right now. Please try WhatsApp instead.',
@@ -42,7 +47,7 @@ export function EnquiryForm({ slug, sharings, demo = false }: { slug: string; sh
   if (state === 'sent') {
     return (
       <div className="form">
-        <div className="ok">{demo ? 'Sent (demo). In the real site the owner sees this in their app and contacts you.' : 'Sent. The owner can see your request in their app and will contact you.'}</div>
+        <div className="ok">{demo ? `Sent (demo). In the real site the ${who} sees this in their app and contacts you.` : `Sent. The ${who} can see your request in their app and will contact you.`}</div>
         {wa ? (
           <a className="btn btn-wa btn-block" href={wa} target="_blank" rel="noopener">
             Continue on WhatsApp
@@ -55,23 +60,28 @@ export function EnquiryForm({ slug, sharings, demo = false }: { slug: string; sh
     <form className="form" onSubmit={submit}>
       <input name="name" required minLength={2} maxLength={80} placeholder="Your name" autoComplete="name" />
       <input name="phone" required inputMode="tel" placeholder="Mobile number" autoComplete="tel" pattern="[0-9+ ]{10,15}" />
-      <div className="row">
-        <select name="sharing" defaultValue="" aria-label="Room type">
-          <option value="">Room type</option>
-          {sharings.map((s) => (
-            <option key={s} value={s}>
-              {s === 1 ? 'Single' : `${s} sharing`}
-            </option>
-          ))}
-        </select>
-        <input name="moveIn" type="date" aria-label="Move-in date" />
-      </div>
+      {kind === 'pg' ? (
+        <div className="row">
+          <select name="sharing" defaultValue="" aria-label="Room type">
+            <option value="">Room type</option>
+            {sharings.map((s) => (
+              <option key={s} value={s}>
+                {s === 1 ? 'Single' : `${s} sharing`}
+              </option>
+            ))}
+          </select>
+          <input name="moveIn" type="date" aria-label="Move-in date" />
+        </div>
+      ) : null}
       <textarea name="message" maxLength={500} placeholder="Anything else? (optional)" />
+      <label className="consent">
+        <input type="checkbox" name="consent" required /> Share my name and number with this {kind === 'pg' ? 'PG' : 'business'} so they can contact me.
+      </label>
       {state === 'error' ? <div className="err">{error}</div> : null}
       <button className="btn btn-brand btn-block" type="submit" disabled={state === 'sending'}>
-        {state === 'sending' ? 'Sending…' : 'Ask the owner'}
+        {state === 'sending' ? 'Sending…' : kind === 'pg' ? 'Ask the owner' : 'Send enquiry'}
       </button>
-      <p className="note">Your number goes only to this PG&apos;s owner.</p>
+      <p className="note">Your number goes only to this {kind === 'pg' ? "PG's owner" : 'business'}.</p>
     </form>
   );
 }

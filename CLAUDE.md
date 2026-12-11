@@ -154,3 +154,18 @@ live data until a separate preview database is set up.
   owner logins 9000010001–9000010008, repeat-safe. It refuses to run unless the API returns a demo OTP.
   The website's `NEXT_PUBLIC_DEMO=true` shows a sample-data banner and WhatsApp never opens a chat
   with a listed number.
+- Partners (mess, tiffin, laundry, library, transport, essentials) and the platform admin are
+  platform-level, not org data: `partners`, `partner_enquiries`, `platform_audit` have no org_id and
+  no RLS, and are reached with `prisma.asSystem` plus an explicit check (a partner's login phone must
+  equal `partners.phone`). Partners apply on the website (`/partner`), then log in to the app with the
+  same number (auth status `partner`). Admins are the numbers in `PLATFORM_ADMIN_PHONES`
+  (comma-separated env); their decisions go to `platform_audit` (append-only).
+- Review gate: a PG listing or partner is public only when `published && reviewStatus = APPROVED`
+  (partners: `status = APPROVED`). Reject and suspend need a note. Editing a REJECTED listing or
+  partner sends it back to PENDING; APPROVED edits stay live. `verifiedAt` (admin) shows a Verified badge.
+- Enquiries (PG and partner) and partner applications require `consent: true`; `consentAt` is stored.
+- Data fixes inside migrations on RLS tables must wrap the statement in
+  `set_config('app.bypass_rls','on',false)` … `set_config('app.bypass_rls','',false)`: the tables use
+  FORCE ROW LEVEL SECURITY, so a plain UPDATE silently matches no rows.
+- Demo seed also creates 10 sample Kota partners (logins 9000020001–9000020010, Kota Student Rides kept
+  pending) and approves them as admin 9000019999, so the dev API needs `PLATFORM_ADMIN_PHONES=9000019999`.

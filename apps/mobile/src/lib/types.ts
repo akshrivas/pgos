@@ -24,6 +24,16 @@ export interface SessionResponse {
   currentOrgId: string | null;
   memberships: Membership[];
   needsOnboarding: boolean;
+  /** Platform admin (reviews listings and partners). */
+  isPlatformAdmin: boolean;
+  /** Service businesses (mess, tiffin…) registered with this phone. */
+  partners: PartnerSummary[];
+}
+
+export interface PartnerSummary {
+  id: string;
+  businessName: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 }
 
 export interface Property {

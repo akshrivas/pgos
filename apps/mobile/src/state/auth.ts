@@ -5,9 +5,10 @@ import { api, configureApi } from '../lib/api';
 import { queryClient } from '../lib/query';
 import { readRefreshToken, writeRefreshToken } from '../lib/secure';
 import { storage } from '../lib/storage';
-import type { Membership, SessionResponse, UserInfo } from '../lib/types';
+import type { Membership, PartnerSummary, SessionResponse, UserInfo } from '../lib/types';
 
-type Status = 'booting' | 'signedOut' | 'onboarding' | 'signedIn';
+/** partner / admin: platform users without a PG of their own (a PG owner who is an admin stays signedIn). */
+type Status = 'booting' | 'signedOut' | 'onboarding' | 'signedIn' | 'partner' | 'admin';
 
 interface AuthState {
   status: Status;
@@ -15,6 +16,8 @@ interface AuthState {
   user: UserInfo | null;
   memberships: Membership[];
   currentOrgId: string | null;
+  isPlatformAdmin: boolean;
+  partners: PartnerSummary[];
   /** Phone typed on the login screen, carried to the OTP screen. */
   pendingPhone: string | null;
   /** Public demo only: the OTP returned by the API instead of an SMS. */
@@ -25,14 +28,19 @@ interface AuthState {
   applySession: (session: SessionResponse) => Promise<void>;
   completeOnboarding: (accessToken: string, orgId: string) => Promise<void>;
   setUser: (user: UserInfo) => void;
+  /** A partner or admin who also runs a PG starts the PG setup. */
+  startOnboarding: () => void;
   refresh: () => Promise<string | null>;
   logout: () => Promise<void>;
 }
 
 const LAST_ORG_KEY = 'pgos.lastOrgId';
 
-function statusFor(session: Pick<SessionResponse, 'needsOnboarding' | 'currentOrgId'>): Status {
-  return session.needsOnboarding || !session.currentOrgId ? 'onboarding' : 'signedIn';
+function statusFor(session: Pick<SessionResponse, 'needsOnboarding' | 'currentOrgId' | 'isPlatformAdmin' | 'partners'>): Status {
+  if (!session.needsOnboarding && session.currentOrgId) return 'signedIn';
+  if (session.isPlatformAdmin) return 'admin';
+  if (session.partners?.length) return 'partner';
+  return 'onboarding';
 }
 
 let refreshing: Promise<string | null> | null = null;
@@ -43,6 +51,8 @@ export const useAuth = create<AuthState>((set, get) => ({
   user: null,
   memberships: [],
   currentOrgId: null,
+  isPlatformAdmin: false,
+  partners: [],
   pendingPhone: null,
   demoCode: null,
 
@@ -64,6 +74,8 @@ export const useAuth = create<AuthState>((set, get) => ({
       user: session.user,
       memberships: session.memberships,
       currentOrgId: session.currentOrgId,
+      isPlatformAdmin: !!session.isPlatformAdmin,
+      partners: session.partners ?? [],
       status: statusFor(session),
     });
   },
@@ -72,9 +84,17 @@ export const useAuth = create<AuthState>((set, get) => ({
     storage.set(LAST_ORG_KEY, orgId);
     set({ accessToken, currentOrgId: orgId });
     // Reload memberships and profile so the role is known.
-    const me = await api<{ user: UserInfo; memberships: Membership[]; needsOnboarding: boolean }>('/me');
-    set({ user: me.user, memberships: me.memberships, status: me.needsOnboarding ? 'onboarding' : 'signedIn' });
+    const me = await api<Pick<SessionResponse, 'user' | 'memberships' | 'needsOnboarding' | 'isPlatformAdmin' | 'partners'>>('/me');
+    set({
+      user: me.user,
+      memberships: me.memberships,
+      isPlatformAdmin: me.isPlatformAdmin,
+      partners: me.partners,
+      status: statusFor({ ...me, currentOrgId: orgId }),
+    });
   },
+
+  startOnboarding: () => set({ status: 'onboarding' }),
 
   setUser: (user) => {
     setLanguage(user.language);
@@ -105,7 +125,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         const code = (e as { code?: string }).code;
         if (code === 'REFRESH_INVALID' || code === 'NO_MEMBERSHIP') {
           await writeRefreshToken(null);
-          set({ status: 'signedOut', accessToken: null, user: null, memberships: [], currentOrgId: null });
+          set({ status: 'signedOut', accessToken: null, user: null, memberships: [], currentOrgId: null, isPlatformAdmin: false, partners: [] });
         }
         return null;
       } finally {
@@ -120,7 +140,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     await writeRefreshToken(null);
     storage.delete(LAST_ORG_KEY);
     queryClient.clear();
-    set({ status: 'signedOut', accessToken: null, user: null, memberships: [], currentOrgId: null });
+    set({ status: 'signedOut', accessToken: null, user: null, memberships: [], currentOrgId: null, isPlatformAdmin: false, partners: [] });
   },
 }));
 

@@ -74,6 +74,7 @@ export default async function ListingPage({ params }: Props) {
             {where} · {GENDER_LABEL[l.gender]} · {FOOD_LABEL[l.food]}
           </p>
           <div className="chips" style={{ marginTop: 12 }}>
+            {l.verified ? <span className="chip chip-verified">Verified by {SITE.brand}</span> : null}
             {s.vacantBeds > 0 ? <span className="chip chip-live">{s.vacantBeds === 1 ? '1 bed free now' : `${s.vacantBeds} beds free now`}</span> : <span className="chip chip-full">Full right now, ask about the next free bed</span>}
             <span className="chip">Live from the owner&apos;s records</span>
           </div>

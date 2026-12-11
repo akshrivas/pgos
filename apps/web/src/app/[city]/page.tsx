@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CategoryNav } from '../../components/CategoryNav';
 import { ListingCard } from '../../components/ListingCard';
 import { searchListings } from '../../lib/api';
 import { cityName, rupees } from '../../lib/format';
@@ -34,6 +35,7 @@ export default async function CityPage({ params, searchParams }: Props) {
 
   return (
     <main className="wrap">
+      <CategoryNav city={slug} active="PG" />
       <div className="results-head">
         <h1>PGs and hostels in {city}</h1>
         <p>

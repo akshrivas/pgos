@@ -9,14 +9,10 @@ import { errorMessage } from '../../src/lib/errors';
 import type { SessionResponse } from '../../src/lib/types';
 import { useAuth } from '../../src/state/auth';
 import { Button, colors, ErrorBanner, IconButton, Num, OtpInput, Screen, T } from '../../src/ui';
+import { prettyPhone } from '../../src/lib/phone';
 
 const RESEND_SECONDS = 30;
 
-/** +919876543210 → +91 98765 43210 */
-function prettyPhone(phone: string | null): string {
-  const d = (phone ?? '').replace(/\D/g, '').slice(-10);
-  return d.length === 10 ? `+91 ${d.slice(0, 5)} ${d.slice(5)}` : phone ?? '';
-}
 
 /** FR-1.1 step 2: 6-digit code. */
 export default function Otp() {

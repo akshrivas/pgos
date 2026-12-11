@@ -24,6 +24,9 @@ import { fromLocalDate, toLocalDate, toPaise } from '../common/convert';
 import { assertPropertyAccess, propertyScope } from '../common/scope';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 
+/** Public means: the owner published it and a platform admin approved it. */
+const PUBLIC = { published: true, reviewStatus: 'APPROVED' as const };
+
 type ListingRow = PropertyListing & { property: { id: string; name: string; address: string; city: string; genderType: 'BOYS' | 'GIRLS' | 'COED' } };
 
 /**
@@ -65,6 +68,9 @@ export class ListingsService {
         mapUrl: null,
         publishedAt: null,
         updatedAt: null,
+        reviewStatus: 'PENDING',
+        reviewNote: null,
+        verified: false,
         summary: live,
       };
     });
@@ -92,6 +98,9 @@ export class ListingsService {
           photos: input.photos,
           mapUrl: input.mapUrl,
           publishedAt: input.published ? (existing?.publishedAt ?? now()) : existing?.publishedAt ?? null,
+          // A rejected listing goes back for review when the owner publishes again; approved and
+          // suspended ones keep their status (only a platform admin changes those).
+          ...(input.published && existing?.reviewStatus === 'REJECTED' ? { reviewStatus: 'PENDING' as const } : {}),
         };
         const saved = existing
           ? await tx.propertyListing.update({ where: { propertyId }, data })
@@ -147,7 +156,7 @@ export class ListingsService {
   /** Cities that have at least one published listing, for the home page. */
   async cities() {
     return this.prisma.asSystem(async (tx) => {
-      const rows = await tx.propertyListing.findMany({ where: { published: true, property: { status: 'ACTIVE' } }, select: { property: { select: { city: true } } } });
+      const rows = await tx.propertyListing.findMany({ where: { ...PUBLIC, property: { status: 'ACTIVE' } }, select: { property: { select: { city: true } } } });
       const counts = new Map<string, number>();
       for (const r of rows) {
         const city = r.property.city.trim();
@@ -160,7 +169,7 @@ export class ListingsService {
   async search(input: PublicSearchInput) {
     return this.prisma.asSystem(async (tx) => {
       const listings = (await tx.propertyListing.findMany({
-        where: { published: true, property: { status: 'ACTIVE', city: { equals: input.city, mode: 'insensitive' } } },
+        where: { ...PUBLIC, property: { status: 'ACTIVE', city: { equals: input.city, mode: 'insensitive' } } },
         include: { property: { select: { id: true, name: true, address: true, city: true, genderType: true } } },
       })) as ListingRow[];
       const live = await this.liveSummaries(tx, listings.map((l) => l.propertyId));
@@ -199,6 +208,7 @@ export class ListingsService {
             headline: l.headline,
             food: l.food,
             photo: l.photos[0] ?? null,
+            verified: !!l.verifiedAt,
             amenities: l.amenities,
             nearby: l.nearby.slice(0, 2),
             summary: s,
@@ -214,7 +224,7 @@ export class ListingsService {
   async detail(slug: string) {
     return this.prisma.asSystem(async (tx) => {
       const l = (await tx.propertyListing.findFirst({
-        where: { slug, published: true, property: { status: 'ACTIVE' } },
+        where: { slug, ...PUBLIC, property: { status: 'ACTIVE' } },
         include: { property: { select: { id: true, name: true, address: true, city: true, genderType: true } } },
       })) as ListingRow | null;
       if (!l) throw new ApiError('NOT_FOUND', 'Listing not found');
@@ -237,6 +247,7 @@ export class ListingsService {
         mapUrl: l.mapUrl,
         contactPhone: l.contactPhone,
         whatsappUrl: waMeUrl(l.contactPhone, text),
+        verified: !!l.verifiedAt,
         updatedAt: l.updatedAt.toISOString(),
         summary: s,
       };
@@ -245,7 +256,7 @@ export class ListingsService {
 
   async createEnquiry(slug: string, input: EnquiryCreateInput) {
     return this.prisma.asSystem(async (tx) => {
-      const l = await tx.propertyListing.findFirst({ where: { slug, published: true, property: { status: 'ACTIVE' } }, include: { property: { select: { name: true } } } });
+      const l = await tx.propertyListing.findFirst({ where: { slug, ...PUBLIC, property: { status: 'ACTIVE' } }, include: { property: { select: { name: true } } } });
       if (!l) throw new ApiError('NOT_FOUND', 'Listing not found');
       const recent = await tx.enquiry.count({ where: { propertyId: l.propertyId, phone: input.phone, createdAt: { gte: new Date(Date.now() - 86_400_000) } } });
       if (recent >= ENQUIRY_LIMIT_PER_DAY) throw new ApiError('TOO_MANY_REQUESTS', 'Too many enquiries from this number today');
@@ -258,6 +269,7 @@ export class ListingsService {
           message: input.message ?? null,
           moveIn: input.moveIn ? fromLocalDate(input.moveIn) : null,
           sharing: input.sharing ?? null,
+          consentAt: now(),
         },
       });
       const parts = [`Hello, I am ${input.name}. I would like a room at ${l.property.name}.`];
@@ -328,5 +340,8 @@ function serializeListing(l: PropertyListing) {
     mapUrl: l.mapUrl,
     publishedAt: l.publishedAt?.toISOString() ?? null,
     updatedAt: l.updatedAt.toISOString(),
+    reviewStatus: l.reviewStatus,
+    reviewNote: l.reviewNote,
+    verified: !!l.verifiedAt,
   };
 }

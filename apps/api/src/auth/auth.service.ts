@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Language, OtpVerifyInput, RefreshInput, Role } from '@pgos/shared';
 import { ApiError } from '../common/api-error';
+import { PlatformService } from '../platform/platform.service';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { OtpService } from './otp.service';
 import { TokenService } from './token.service';
@@ -22,6 +23,9 @@ export interface SessionResponse {
   memberships: MembershipSummary[];
   /** FR-1.2: first login asks name and language, then creates the organisation. */
   needsOnboarding: boolean;
+  /** Platform-level roles: admin (PLATFORM_ADMIN_PHONES) and the partner businesses on this phone. */
+  isPlatformAdmin: boolean;
+  partners: { id: string; businessName: string; status: string }[];
 }
 
 @Injectable()
@@ -30,7 +34,15 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly otp: OtpService,
     private readonly tokens: TokenService,
+    private readonly platform: PlatformService,
   ) {}
+
+  private async platformRoles(phone: string) {
+    const partners = await this.prisma.asSystem((tx) =>
+      tx.partner.findMany({ where: { phone }, select: { id: true, businessName: true, status: true }, orderBy: { createdAt: 'asc' } }),
+    );
+    return { isPlatformAdmin: this.platform.isAdminPhone(phone), partners };
+  }
 
   sendOtp(phone: string) {
     return this.otp.send(phone);
@@ -83,6 +95,7 @@ export class AuthService {
       currentOrgId,
       memberships,
       needsOnboarding: memberships.length === 0 || !user.name,
+      ...(await this.platformRoles(user.phone)),
     };
   }
 
@@ -150,6 +163,7 @@ export class AuthService {
       currentOrgId: orgId,
       memberships,
       needsOnboarding: memberships.length === 0 || !user.name,
+      ...(await this.platformRoles(user.phone)),
     };
   }
 }
