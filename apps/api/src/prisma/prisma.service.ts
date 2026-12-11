@@ -30,6 +30,17 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     );
   }
 
+  /** Mess Manager data: RLS shows only rows of this partner (`app.partner_id`). */
+  withPartner<T>(partnerId: string, fn: (tx: Tx) => Promise<T>, options?: { timeout?: number }): Promise<T> {
+    return this.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT set_config('app.partner_id', ${partnerId}, true)`;
+        return fn(tx);
+      },
+      { timeout: options?.timeout ?? 15_000 },
+    );
+  }
+
   asSystem<T>(fn: (tx: Tx) => Promise<T>, options?: { timeout?: number }): Promise<T> {
     return this.$transaction(
       async (tx) => {

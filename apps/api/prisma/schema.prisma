@@ -584,30 +584,30 @@ model ReceiptCounter {
 /// Public listing of a property on the customer website. Vacancy and rent are never stored here;
 /// they are read live from the room grid.
 model PropertyListing {
-  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  orgId        String     @map("org_id") @db.Uuid
-  propertyId   String     @unique @map("property_id") @db.Uuid
-  slug         String     @unique
-  published    Boolean    @default(false)
-  locality     String     @default("")
-  headline     String     @default("")
-  description  String     @default("")
-  food         FoodOption @default(NONE)
-  amenities    String[]   @default([])
-  nearby       String[]   @default([])
-  rules        String     @default("")
-  contactPhone String     @map("contact_phone")
-  photos       String[]   @default([])
-  mapUrl       String?    @map("map_url")
-  publishedAt  DateTime?  @map("published_at") @db.Timestamptz(3)
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId        String       @map("org_id") @db.Uuid
+  propertyId   String       @unique @map("property_id") @db.Uuid
+  slug         String       @unique
+  published    Boolean      @default(false)
+  locality     String       @default("")
+  headline     String       @default("")
+  description  String       @default("")
+  food         FoodOption   @default(NONE)
+  amenities    String[]     @default([])
+  nearby       String[]     @default([])
+  rules        String       @default("")
+  contactPhone String       @map("contact_phone")
+  photos       String[]     @default([])
+  mapUrl       String?      @map("map_url")
+  publishedAt  DateTime?    @map("published_at") @db.Timestamptz(3)
   /// Platform review (Marketplace FSD §11): only APPROVED listings are public.
   reviewStatus ReviewStatus @default(PENDING) @map("review_status")
   reviewNote   String?      @map("review_note")
   reviewedAt   DateTime?    @map("reviewed_at") @db.Timestamptz(3)
   /// Set by a platform admin after the team has checked the property in person.
   verifiedAt   DateTime?    @map("verified_at") @db.Timestamptz(3)
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
 
@@ -739,7 +739,9 @@ model Partner {
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  enquiries PartnerEnquiry[]
+  enquiries   PartnerEnquiry[]
+  messPlans   MessPlan[]
+  messMembers MessMember[]
 
   @@index([phone])
   @@index([status, city, category])
@@ -778,4 +780,175 @@ model PlatformAudit {
   @@index([entity, entityId, createdAt])
   @@index([createdAt])
   @@map("platform_audit")
+}
+
+// ── Mess Manager (MS-x): kitchen app for MESS / TIFFIN partners ──────────
+// Rows belong to a partner (not an organisation). RLS: partner_id must equal app.partner_id
+// (set by PrismaService.withPartner) unless app.bypass_rls is on.
+
+enum MessPlanKind {
+  MONTHLY
+  PACK
+}
+
+enum MessChargeKind {
+  PLAN
+  PACK
+  EXTRA
+}
+
+model MessPlan {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId  String       @map("partner_id") @db.Uuid
+  name       String
+  kind       MessPlanKind
+  pricePaise BigInt       @map("price_paise")
+  meals      String[]
+  /// Meals on one card (PACK only).
+  mealCount  Int?         @map("meal_count")
+  active     Boolean      @default(true)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  partner Partner      @relation(fields: [partnerId], references: [id])
+  members MessMember[]
+
+  @@index([partnerId])
+  @@map("mess_plans")
+}
+
+model MessMember {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId     String    @map("partner_id") @db.Uuid
+  name          String
+  phone         String
+  guardianName  String    @default("") @map("guardian_name")
+  guardianPhone String?   @map("guardian_phone")
+  address       String    @default("")
+  note          String    @default("")
+  planId        String    @map("plan_id") @db.Uuid
+  /// Price agreed with this member for each bill or card.
+  pricePaise    BigInt    @map("price_paise")
+  startDate     DateTime  @map("start_date") @db.Date
+  /// Last day served; null while the member is still eating here.
+  endDate       DateTime? @map("end_date") @db.Date
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  partner  Partner       @relation(fields: [partnerId], references: [id])
+  plan     MessPlan      @relation(fields: [planId], references: [id])
+  leaves   MessLeave[]
+  punches  MessPunch[]
+  charges  MessCharge[]
+  payments MessPayment[]
+
+  @@index([partnerId])
+  @@map("mess_members")
+}
+
+/// A member skipping meals on a day. Working record: replaced or removed freely.
+model MessLeave {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId String   @map("partner_id") @db.Uuid
+  memberId  String   @map("member_id") @db.Uuid
+  date      DateTime @db.Date
+  meals     String[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  member MessMember @relation(fields: [memberId], references: [id])
+
+  @@unique([memberId, date])
+  @@index([partnerId, date])
+  @@map("mess_leaves")
+}
+
+/// A meal served on a card (PACK). Undo deletes it.
+model MessPunch {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId String   @map("partner_id") @db.Uuid
+  memberId  String   @map("member_id") @db.Uuid
+  date      DateTime @db.Date
+  meal      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  member MessMember @relation(fields: [memberId], references: [id])
+
+  @@unique([memberId, date, meal])
+  @@index([partnerId, date])
+  @@map("mess_punches")
+}
+
+/// Append-only. A mistake is fixed with a reversing row (negative amount).
+model MessCharge {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId        String         @map("partner_id") @db.Uuid
+  memberId         String         @map("member_id") @db.Uuid
+  kind             MessChargeKind
+  amountPaise      BigInt         @map("amount_paise")
+  periodStart      DateTime?      @map("period_start") @db.Date
+  periodEnd        DateTime?      @map("period_end") @db.Date
+  /// Meals bought (PACK); negative on a reversal.
+  meals            Int            @default(0)
+  dueDate          DateTime       @map("due_date") @db.Date
+  note             String         @default("")
+  reversesChargeId String?        @map("reverses_charge_id") @db.Uuid
+  createdBy        String?        @map("created_by") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  member MessMember @relation(fields: [memberId], references: [id])
+
+  @@index([partnerId, memberId])
+  @@map("mess_charges")
+}
+
+/// Append-only. A mistake is fixed with a reversing row (negative amount).
+model MessPayment {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partnerId         String        @map("partner_id") @db.Uuid
+  memberId          String        @map("member_id") @db.Uuid
+  amountPaise       BigInt        @map("amount_paise")
+  method            PaymentMethod
+  paidOn            DateTime      @map("paid_on") @db.Date
+  receiptNo         String?       @map("receipt_no")
+  note              String        @default("")
+  reversesPaymentId String?       @map("reverses_payment_id") @db.Uuid
+  createdBy         String?       @map("created_by") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  member MessMember @relation(fields: [memberId], references: [id])
+
+  @@index([partnerId, memberId])
+  @@map("mess_payments")
+}
+
+model MessMenu {
+  partnerId String   @map("partner_id") @db.Uuid
+  date      DateTime @db.Date
+  meal      String
+  text      String
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([partnerId, date, meal])
+  @@map("mess_menus")
+}
+
+/// One row per partner: receipt counter and kitchen settings.
+model MessSettings {
+  partnerId   String  @id @map("partner_id") @db.Uuid
+  lastReceipt Int     @default(0) @map("last_receipt")
+  upiId       String? @map("upi_id")
+
+  @@map("mess_settings")
+}
+
+model MessIdempotencyKey {
+  partnerId    String   @map("partner_id") @db.Uuid
+  key          String   @db.Uuid
+  path         String
+  requestHash  String   @map("request_hash")
+  responseBody Json     @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([partnerId, key])
+  @@map("mess_idempotency_keys")
 }

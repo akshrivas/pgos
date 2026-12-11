@@ -34,6 +34,7 @@ export async function createTestApp(): Promise<TestApp> {
 }
 
 const TABLES = [
+  'mess_idempotency_keys', 'mess_settings', 'mess_menus', 'mess_payments', 'mess_charges', 'mess_punches', 'mess_leaves', 'mess_members', 'mess_plans',
   'partner_enquiries', 'partners', 'platform_audit', 'enquiries', 'property_listings', 'attendance_marks', 'audit_log', 'idempotency_keys', 'message_log', 'payment_allocations', 'deposit_entries', 'payments',
   'charges', 'stay_allocations', 'stays', 'tenants', 'expenses', 'receipt_counters', 'beds', 'rooms',
   'properties', 'invites', 'memberships', 'organizations', 'auth_sessions', 'otp_challenges', 'users',
