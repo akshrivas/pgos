@@ -169,3 +169,13 @@ live data until a separate preview database is set up.
   FORCE ROW LEVEL SECURITY, so a plain UPDATE silently matches no rows.
 - Demo seed also creates 10 sample Kota partners (logins 9000020001–9000020010, Kota Student Rides kept
   pending) and approves them as admin 9000019999, so the dev API needs `PLATFORM_ADMIN_PHONES=9000019999`.
+- Mess Manager (MS-1..MS-4) is a small business app inside the app for MESS/TIFFIN partners
+  (`/v1/mess/:partnerId/*`, screens `app/platform/mess*.tsx`). Its data is partner-scoped, not org data:
+  the `mess_*` tables use RLS on `pgos_partner_visible(partner_id)` with `app.partner_id`, set by
+  `prisma.withPartner`; `MessService.run` checks the login phone owns the partner first. `mess_charges`
+  and `mess_payments` are append-only (reverse with a reason, like the PG ledger). A MONTHLY plan is billed in
+  advance on the start-date anniversary (`messPeriodsToBill`, run lazily on reads and by `/jobs/daily`); a member
+  added back-dated is billed only from the current month; a reversed month is never re-billed. Leave does not
+  reduce a monthly bill; it only lowers the cooking count. A PACK (meal card) is billed when bought and one meal is
+  punched per serving. Receipts are `<initials>-00001` per partner (`mess_settings.last_receipt`).
+  Demo seed adds plans and members for 9000020001 (mess) and 9000020002 (tiffin).

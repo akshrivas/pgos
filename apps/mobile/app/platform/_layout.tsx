@@ -20,6 +20,14 @@ export default function PlatformLayout() {
       <Stack.Screen name="partner" options={{ headerShown: false }} />
       <Stack.Screen name="partner-edit" options={{ title: t('partner.editTitle') }} />
       <Stack.Screen name="partner-enquiries" options={{ title: t('enquiries.title') }} />
+      <Stack.Screen name="mess" options={{ title: '' }} />
+      <Stack.Screen name="mess-day" options={{ title: t('mess.daySheet') }} />
+      <Stack.Screen name="mess-members" options={{ title: t('mess.membersTitle') }} />
+      <Stack.Screen name="mess-member-new" options={{ title: t('mess.addMember') }} />
+      <Stack.Screen name="mess-member" options={{ title: '' }} />
+      <Stack.Screen name="mess-pay" options={{ title: t('mess.collect') }} />
+      <Stack.Screen name="mess-dues" options={{ title: t('mess.duesTitle') }} />
+      <Stack.Screen name="mess-plans" options={{ title: t('mess.plansTitle') }} />
     </Stack>
   );
 }

@@ -191,3 +191,43 @@ if (!admin.isPlatformAdmin) {
     if (verifiedPgs.has(l.name) && !l.verified) await call('POST', `/v1/admin/listings/${l.id}/review`, { status: 'APPROVED', verified: true });
   }
 }
+
+// ── Mess Manager (MS-1..MS-4): plans, members and payments for the demo mess and tiffin ──
+const addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const MESS = [
+  { phone: '9000020001', upiId: 'maaannapurna@upi',
+    plans: [{ name: 'Lunch + Dinner', kind: 'MONTHLY', price: 3200, meals: ['LUNCH', 'DINNER'] }, { name: 'Dinner only', kind: 'MONTHLY', price: 1800, meals: ['DINNER'] },
+      { name: '30-meal card', kind: 'PACK', price: 2550, meals: ['LUNCH', 'DINNER'], mealCount: 30 }],
+    members: [
+      ['Aman Verma', 0, -20, 3200, 'Sai Shree Residency, room 104', 'Rakesh Verma'], ['Rohit Meena', 0, -12, 1500], ['Kunal Jain', 0, -3, 0, 'Vidya Vihar Hostel'],
+      ['Priya Singh', 1, -8, 1800, 'Gayatri Girls PG'], ['Saurabh Yadav', 0, -25, 0, '', 'Mahendra Yadav'], ['Ishaan Gupta', 2, -6, 2550],
+      ['Neha Kumari', 1, -15, 0], ['Arjun Rathore', 0, 0, 3200], ['Vivek Sharma', 2, -2, 0], ['Deepak Choudhary', 0, -18, 3200],
+    ],
+    menu: { LUNCH: 'Dal tadka, jeera rice, aloo gobhi, 4 roti, salad', DINNER: 'Rajma, rice, bhindi, 4 roti, kheer' } },
+  { phone: '9000020002', upiId: 'rajrasoi@upi',
+    plans: [{ name: 'Tiffin lunch + dinner', kind: 'MONTHLY', price: 2800, meals: ['LUNCH', 'DINNER'] }, { name: 'Dinner tiffin', kind: 'MONTHLY', price: 1600, meals: ['DINNER'] }],
+    members: [['Harsh Agarwal', 0, -10, 2800, 'Talwandi, Shiv PG room 12'], ['Tanvi Bansal', 1, -5, 0, 'Shanti Girls Hostel'], ['Mohit Saini', 0, -1, 1000, 'Coral Park, Sai Shree 201']],
+    menu: { LUNCH: 'Dal, sabzi, 5 roti, rice', DINNER: 'Paneer sabzi, dal, 5 roti' } },
+];
+for (const m of MESS) {
+  const session = await loginAs(m.phone);
+  const pid = session.partners?.[0]?.id;
+  if (!pid) continue;
+  if ((await call('GET', `/v1/mess/${pid}/plans`)).length) {
+    console.log(`skip  mess data for ${m.phone} (plans exist)`);
+    continue;
+  }
+  const plans = [];
+  for (const p of m.plans) plans.push(await call('POST', `/v1/mess/${pid}/plans`, { name: p.name, kind: p.kind, pricePaise: p.price * 100, meals: p.meals, mealCount: p.mealCount ?? null }));
+  await call('PUT', `/v1/mess/${pid}/settings`, { upiId: m.upiId });
+  for (const [i, [name, plan, startIn, paid, address = '', guardianName = '']] of m.members.entries()) {
+    const phone = `98${m.phone.slice(-2)}0${String(10000 + i).slice(1)}0`.slice(0, 10);
+    const member = await call('POST', `/v1/mess/${pid}/members`, {
+      name, phone, address, guardianName, guardianPhone: guardianName ? `97${phone.slice(2)}` : '', planId: plans[plan].id, startDate: addDays(today, startIn), pricePaise: null,
+    }, true);
+    if (paid) await call('POST', `/v1/mess/${pid}/payments`, { memberId: member.id, amountPaise: paid * 100, method: i % 2 ? 'CASH' : 'UPI', paidOn: today }, true);
+    if (i % 4 === 1) await call('PUT', `/v1/mess/${pid}/leave`, { memberId: member.id, date: addDays(today, 1), meals: ['LUNCH', 'DINNER'] });
+  }
+  for (const [meal, text] of Object.entries(m.menu)) await call('PUT', `/v1/mess/${pid}/menu`, { date: today, meal, text });
+  console.log(`seeded mess data for ${m.phone}: ${m.plans.length} plans, ${m.members.length} members`);
+}
