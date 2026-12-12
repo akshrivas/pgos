@@ -187,3 +187,9 @@ live data until a separate preview database is set up.
   orders use the quota first and the order's `covered_grams` is frozen at creation. Plan changes apply from the next
   bill; stopping sets `plan_end`; a restart bills from the restart day. `laundry_charges` / `laundry_payments` are
   append-only; ORDER charges are undone only by cancelling the order. Demo seed fills 9000020005 and 9000020006.
+- RLS and the database user: Neon's owner role has BYPASSRLS, so policies alone did not isolate orgs on the
+  hosted database (found Dec 2026: every owner saw every org). `withOrg` / `withPartner` now run
+  `SET LOCAL ROLE pgos_app` (NOLOGIN, NOBYPASSRLS; migration `app_role` creates it and grants table rights, with
+  default privileges for later tables). Consequence: on hosted databases a query made outside the wrappers is NOT
+  fail-closed, so org and partner data must only be touched inside `withOrg` / `withPartner` / `asSystem`.
+  The migration needs CREATEROLE once (Neon owner has it; locally `ALTER ROLE pgos CREATEROLE` as postgres).

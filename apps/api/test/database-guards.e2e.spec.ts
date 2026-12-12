@@ -54,6 +54,15 @@ describe('database guards', () => {
     expect(await t.prisma.asSystem((tx) => tx.property.count())).toBe(2);
   });
 
+  it('RLS holds even for a connecting user that may bypass it: org and partner work runs as pgos_app', async () => {
+    // Neon's owner role has BYPASSRLS; withOrg/withPartner switch to a role that has not.
+    const who = (tx: Parameters<Parameters<typeof t.prisma.withOrg>[1]>[0]) =>
+      tx.$queryRaw<{ role: string; bypass: boolean }[]>`SELECT current_user AS role, rolbypassrls AS bypass FROM pg_roles WHERE rolname = current_user`;
+    const id = '00000000-0000-4000-8000-000000000001';
+    expect(await t.prisma.withOrg(id, who)).toEqual([{ role: 'pgos_app', bypass: false }]);
+    expect(await t.prisma.withPartner(id, who)).toEqual([{ role: 'pgos_app', bypass: false }]);
+  });
+
   it('RLS: cannot write a row into another organisation', async () => {
     const a = await signUpOwner(t, '9876543210');
     const b = await signUpOwner(t, '9123456789');
