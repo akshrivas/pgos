@@ -193,3 +193,5 @@ live data until a separate preview database is set up.
   default privileges for later tables). Consequence: on hosted databases a query made outside the wrappers is NOT
   fail-closed, so org and partner data must only be touched inside `withOrg` / `withPartner` / `asSystem`.
   The migration needs CREATEROLE once (Neon owner has it; locally `ALTER ROLE pgos CREATEROLE` as postgres).
+- Demo reset: `POST /v1/admin/demo-reset` with `{ "confirm": "DELETE ALL DEMO DATA" }` (platform admin) empties every
+  table except `_prisma_migrations`. Refused unless `DEMO_MODE=true`, so it can never run on real data.

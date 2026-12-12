@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { ReviewDecisionInput, ReviewStatus } from '@pgos/shared';
 import { ApiError } from '../common/api-error';
 import { now } from '../common/clock';
+import { APP_CONFIG, type AppConfig } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
 import { serializePartner } from './partners.service';
 import { PlatformService } from './platform.service';
@@ -17,7 +18,25 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly platform: PlatformService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
+
+  /**
+   * Demo environment only (DEMO_MODE=true): empties every data table so the demo can be
+   * built again from scratch. TRUNCATE skips the append-only row triggers. Migration history
+   * is kept. Refused anywhere DEMO_MODE is off, so it can never touch real data.
+   */
+  async resetDemoData(userId: string, confirm: string) {
+    if (this.config.DEMO_MODE !== 'true') throw new ApiError('FORBIDDEN_ROLE', 'Only allowed in the demo environment');
+    await this.platform.assertAdmin(userId);
+    if (confirm !== 'DELETE ALL DEMO DATA') throw new ApiError('VALIDATION_FAILED', 'confirm must be "DELETE ALL DEMO DATA"');
+    const rows = await this.prisma.$queryRaw<{ tablename: string }[]>`
+      SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename`;
+    if (rows.length) {
+      await this.prisma.$executeRawUnsafe(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(', ')} CASCADE`);
+    }
+    return { tablesEmptied: rows.length };
+  }
 
   async summary(userId: string) {
     await this.platform.assertAdmin(userId);

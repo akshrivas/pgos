@@ -136,4 +136,11 @@ export class AdminController {
   editPartner(@Auth() ctx: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(partnerUpdateSchema)) body: PartnerUpdateInput) {
     return this.partners.update(ctx.userId, id, body, true);
   }
+
+  /** Demo environment only: wipe all data (body `{ "confirm": "DELETE ALL DEMO DATA" }`). */
+  @AllowNoOrg()
+  @Post('demo-reset')
+  resetDemo(@Auth() ctx: AuthContext, @Body() body: { confirm?: unknown }) {
+    return this.admin.resetDemoData(ctx.userId, typeof body?.confirm === 'string' ? body.confirm : '');
+  }
 }
