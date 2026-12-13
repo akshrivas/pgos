@@ -91,6 +91,7 @@ export function privacyPage(): string {
 <li><b>Owners and managers:</b> name, mobile number, the business and property details you enter, and a record of actions taken in the app (the activity log).</li>
 <li><b>Tenants:</b> name, mobile number, and optionally an alternate number, occupation, home address, notes, and an ID type and number with the tenant's consent.</li>
 <li><b>Parents or guardians:</b> name and mobile number, if the owner enters them, so receipts, reminders and absence notes can be sent to them.</li>
+<li><b>Students on the website:</b> if you sign in with Google, your name, email address and profile photo from Google; then the mobile number, exam, coaching and home city you choose to add, and the PGs and services you ask. Your number is shared only with the places you ask. You can sign out at any time.</li>
 <li><b>Records:</b> rooms and beds, stays, rent and other charges, payments and receipts, deposits, expenses and attendance.</li>
 <li><b>Device data:</b> a device identifier for keeping you signed in, and a notification token if you allow notifications.</li>
 </ul>

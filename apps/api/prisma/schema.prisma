@@ -629,10 +629,13 @@ model Enquiry {
   status     EnquiryStatus @default(NEW)
   /// The student agreed to share their number with this PG.
   consentAt  DateTime?     @map("consent_at") @db.Timestamptz(3)
+  /// Sent while signed in on the website.
+  studentId  String?       @map("student_id") @db.Uuid
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  student  Student? @relation(fields: [studentId], references: [id], onDelete: Restrict)
 
   @@index([propertyId, createdAt])
   @@index([phone, propertyId, createdAt])
@@ -757,10 +760,13 @@ model PartnerEnquiry {
   message   String?
   status    EnquiryStatus @default(NEW)
   consentAt DateTime      @map("consent_at") @db.Timestamptz(3)
+  /// Sent while signed in on the website.
+  studentId String?       @map("student_id") @db.Uuid
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  partner Partner  @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  student Student? @relation(fields: [studentId], references: [id], onDelete: Restrict)
 
   @@index([partnerId, createdAt])
   @@index([phone, partnerId, createdAt])
@@ -1125,4 +1131,63 @@ model LaundryIdempotencyKey {
 
   @@id([partnerId, key])
   @@map("laundry_idempotency_keys")
+}
+
+enum StudentProvider {
+  GOOGLE
+  DEMO
+}
+
+enum StudentExam {
+  JEE
+  NEET
+  FOUNDATION
+  OTHER
+}
+
+/// Website accounts for students (platform-level, no org_id). Signed in with Google.
+model Student {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider        StudentProvider
+  /// Google's stable account id ("sub"); a random id for demo sign-ins.
+  providerSubject String          @map("provider_subject")
+  email           String?
+  emailVerified   Boolean         @default(false) @map("email_verified")
+  name            String
+  photoUrl        String?         @map("photo_url")
+  phone           String?
+  exam            StudentExam?
+  coaching        String?
+  city            String?
+  targetYear      Int?            @map("target_year")
+  /// Accepted the Terms and Privacy Policy when signing up.
+  consentAt       DateTime        @map("consent_at") @db.Timestamptz(3)
+  lastLoginAt     DateTime        @map("last_login_at") @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions         StudentSession[]
+  enquiries        Enquiry[]
+  partnerEnquiries PartnerEnquiry[]
+
+  @@unique([provider, providerSubject])
+  @@index([email])
+  @@index([phone])
+  @@map("students")
+}
+
+/// A website sign-in. The browser holds an opaque token; only its HMAC is stored.
+model StudentSession {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId  String    @map("student_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  lastUsedAt DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@map("student_sessions")
 }

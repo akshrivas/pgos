@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { Logo } from '../components/Cover';
+import { StudentNav } from '../components/StudentNav';
 import { SITE } from '../site';
 import './globals.css';
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link className="btn btn-ghost" href="/partner">
                 List your business
               </Link>
+              <StudentNav />
             </nav>
           </div>
         </header>

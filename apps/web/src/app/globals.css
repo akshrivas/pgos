@@ -272,3 +272,37 @@ ol.steps { margin: 14px 0 0; padding-left: 20px; color: var(--soft); display: gr
 @media (max-width: 860px) { .partner-hero { grid-template-columns: 1fr; } }
 .partner-hero .art { border-radius: 26px; overflow: hidden; box-shadow: var(--shadow-lg); aspect-ratio: 16 / 10; border: 6px solid #fff; }
 .partner-hero .art svg { width: 100%; height: 100%; }
+
+/* Student sign-in and account */
+.wrap.narrow { max-width: 560px; padding-top: 36px; padding-bottom: 56px; }
+.auth-card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px 24px; display: grid; gap: 14px; box-shadow: var(--shadow); }
+.auth-card h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.1; }
+.auth-card h2 { font-size: 20px; }
+.auth-card .soft, .soft { color: var(--soft); }
+.account { display: grid; gap: 18px; }
+.gbtn { min-height: 44px; display: flex; justify-content: center; }
+.demo-login { border-top: 1px dashed var(--line-strong); padding-top: 14px; }
+.field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--soft); }
+.field input, .field select { font-weight: 400; color: var(--ink); }
+.me-head { display: flex; gap: 14px; align-items: center; }
+.me-photo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; }
+.me-initial { display: grid; place-items: center; background: var(--brand); color: #fff; font-weight: 700; font-size: 22px; }
+.me-facts { display: grid; gap: 14px; }
+.me-facts dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+.me-facts dt { color: var(--soft); }
+.me-facts dd { margin: 0; font-weight: 600; }
+.my-enquiries { list-style: none; margin: 0; padding: 0; display: grid; }
+.my-enquiries li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.my-enquiries li:first-child { border-top: 0; }
+.my-enquiries li > div { display: grid; gap: 2px; min-width: 0; }
+.my-enquiries .soft { font-size: 13px; }
+.chip-new { background: var(--sunken); }
+.chip-contacted { background: #e3f4ee; color: #0f5c55; }
+.chip-closed { background: var(--sunken); color: var(--soft); }
+.student-chip { display: inline-flex; align-items: center; gap: 8px; }
+.student-chip .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; font-size: 13px; font-weight: 700; }
+.signin-hint { display: block; font-size: 14px; padding: 10px 12px; border-radius: 12px; background: #eef6f4; color: var(--ink); }
+.signin-hint b { color: var(--brand); }
+@media (max-width: 640px) { .header nav .link.keep { display: inline-flex; padding: 8px 4px; } .header nav .btn-ghost { padding: 0 12px; font-size: 14px; } }
+.header .logo, .header nav .btn { white-space: nowrap; }
+@media (max-width: 640px) { .student-chip .nm { display: none; } }

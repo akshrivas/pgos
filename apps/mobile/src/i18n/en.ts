@@ -670,6 +670,8 @@ const en = {
     livePartners: 'Partners live',
     owners: 'PG businesses',
     enquiries7d: 'Enquiries, 7 days',
+    students: 'Students signed up',
+    students7d: 'New students, 7 days',
     tabListings: 'PG listings',
     tabPartners: 'Partners',
     status: { PENDING: 'To review', APPROVED: 'Live', REJECTED: 'Rejected', SUSPENDED: 'Suspended' },

@@ -23,6 +23,8 @@ const schema = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   /** Platform admins (review listings and partners): comma-separated phones, e.g. "9876543210,+919812345678". */
   PLATFORM_ADMIN_PHONES: z.string().default(''),
+  /** Google sign-in for students: OAuth client ids whose ID tokens are accepted (comma-separated). Empty = off. */
+  GOOGLE_CLIENT_IDS: z.string().default(''),
 });
 
 export type AppConfig = z.infer<typeof schema>;

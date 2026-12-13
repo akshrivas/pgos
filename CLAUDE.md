@@ -195,3 +195,11 @@ live data until a separate preview database is set up.
   The migration needs CREATEROLE once (Neon owner has it; locally `ALTER ROLE pgos CREATEROLE` as postgres).
 - Demo reset: `POST /v1/admin/demo-reset` with `{ "confirm": "DELETE ALL DEMO DATA" }` (platform admin) empties every
   table except `_prisma_migrations`. Refused unless `DEMO_MODE=true`, so it can never run on real data.
+- Student accounts (website): Google sign-in via Google Identity Services. The website gets an ID token, its route handler
+  sends it to `POST /v1/public/students/google`, the API checks it with `google-auth-library` against `GOOGLE_CLIENT_IDS`
+  (comma-separated; empty = Google sign-in off) and returns an opaque session token (only its HMAC is stored,
+  `student_sessions`, 60 days sliding). The website keeps it in an httpOnly cookie `kn_st` and sends it as
+  `x-student-token`; a readable `kn_name` cookie (first name) lets the header greet without making pages dynamic.
+  `students` is platform-level (no org_id, no RLS, `asSystem`). The first sign-in asks for the phone (`needsProfile`).
+  Enquiries sent while signed in get `student_id`; a stale token never blocks an enquiry. Demo sign-in with just a name
+  (`/students/demo`) only when `DEMO_MODE=true`. Website needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (same client id).

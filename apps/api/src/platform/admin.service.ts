@@ -42,13 +42,15 @@ export class AdminService {
     await this.platform.assertAdmin(userId);
     return this.prisma.asSystem(async (tx) => {
       const weekAgo = new Date(Date.now() - 7 * 86_400_000);
-      const [orgs, properties, listings, partners, enquiries7d, partnerEnquiries7d] = await Promise.all([
+      const [orgs, properties, listings, partners, enquiries7d, partnerEnquiries7d, students, students7d] = await Promise.all([
         tx.organization.count(),
         tx.property.count({ where: { status: 'ACTIVE' } }),
         tx.propertyListing.groupBy({ by: ['reviewStatus'], where: { published: true }, _count: { _all: true } }),
         tx.partner.groupBy({ by: ['status'], _count: { _all: true } }),
         tx.enquiry.count({ where: { createdAt: { gte: weekAgo } } }),
         tx.partnerEnquiry.count({ where: { createdAt: { gte: weekAgo } } }),
+        tx.student.count(),
+        tx.student.count({ where: { createdAt: { gte: weekAgo } } }),
       ]);
       const by = (rows: { _count: { _all: number } }[], key: (r: never) => string) =>
         Object.fromEntries(rows.map((r) => [key(r as never), r._count._all])) as Partial<Record<ReviewStatus, number>>;
@@ -59,6 +61,8 @@ export class AdminService {
         partners: by(partners, (r: { status: string }) => r.status),
         enquiries7d,
         partnerEnquiries7d,
+        students,
+        students7d,
       };
     });
   }

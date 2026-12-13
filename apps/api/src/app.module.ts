@@ -10,6 +10,7 @@ import { HealthController } from './health.controller';
 import { LegalController } from './legal/legal.controller';
 import { ListingsModule } from './listings/listings.module';
 import { PlatformModule } from './platform/platform.module';
+import { StudentsModule } from './students/students.module';
 import { MessModule } from './mess/mess.module';
 import { LaundryModule } from './laundry/laundry.module';
 import { OrgModule } from './org/org.module';
@@ -43,7 +44,7 @@ class ConfigModule {}
     MoneyModule,
     OperationsModule,
     ListingsModule,
-    PlatformModule,
+    PlatformModule, StudentsModule,
     MessModule,
     LaundryModule,
   ],

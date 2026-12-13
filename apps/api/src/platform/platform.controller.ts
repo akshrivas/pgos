@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
 import {
   adminQueueSchema,
   enquiryUpdateSchema,
@@ -20,6 +20,8 @@ import { z } from 'zod';
 import { AllowNoOrg, Auth, Public, type AuthContext } from '../common/auth.context';
 import { ZodPipe } from '../common/zod.pipe';
 import { AdminService } from './admin.service';
+import { STUDENT_TOKEN_HEADER } from '../students/students.controller';
+import { StudentsService } from '../students/students.service';
 import { PartnersService } from './partners.service';
 
 const slugParam = z.string().regex(/^[a-z0-9-]{1,80}$/);
@@ -27,7 +29,10 @@ const slugParam = z.string().regex(/^[a-z0-9-]{1,80}$/);
 /** Website: partner directory and "Become a partner" (no login). */
 @Controller('public/partners')
 export class PublicPartnersController {
-  constructor(private readonly partners: PartnersService) {}
+  constructor(
+    private readonly partners: PartnersService,
+    private readonly students: StudentsService,
+  ) {}
 
   @Public()
   @Post('apply')
@@ -58,8 +63,12 @@ export class PublicPartnersController {
 
   @Public()
   @Post(':slug/enquiries')
-  enquire(@Param('slug', new ZodPipe(slugParam)) slug: string, @Body(new ZodPipe(partnerEnquirySchema)) body: PartnerEnquiryInput) {
-    return this.partners.enquire(slug, body);
+  async enquire(
+    @Param('slug', new ZodPipe(slugParam)) slug: string,
+    @Body(new ZodPipe(partnerEnquirySchema)) body: PartnerEnquiryInput,
+    @Headers(STUDENT_TOKEN_HEADER) studentToken?: string,
+  ) {
+    return this.partners.enquire(slug, body, await this.students.optionalStudentId(studentToken));
   }
 }
 

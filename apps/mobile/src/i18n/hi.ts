@@ -672,6 +672,8 @@ const hi: Strings = {
     livePartners: 'लाइव पार्टनर',
     owners: 'पीजी बिज़नेस',
     enquiries7d: 'पूछताछ, 7 दिन',
+    students: 'जुड़े हुए छात्र',
+    students7d: 'नए छात्र, 7 दिन',
     tabListings: 'पीजी लिस्टिंग',
     tabPartners: 'पार्टनर',
     status: { PENDING: 'जाँच बाकी', APPROVED: 'लाइव', REJECTED: 'नामंज़ूर', SUSPENDED: 'रोकी गई' },

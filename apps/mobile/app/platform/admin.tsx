@@ -18,6 +18,8 @@ interface Summary {
   partners: Partial<Record<ReviewStatus, number>>;
   enquiries7d: number;
   partnerEnquiries7d: number;
+  students: number;
+  students7d: number;
 }
 
 type Kind = 'listings' | 'partners';
@@ -60,6 +62,12 @@ export default function Admin() {
             </View>
             <View className="w-1/2">
               <Stat label={t('admin.enquiries7d')} value={String(s.enquiries7d + s.partnerEnquiries7d)} />
+            </View>
+            <View className="w-1/2">
+              <Stat label={t('admin.students')} value={String(s.students ?? 0)} />
+            </View>
+            <View className="w-1/2">
+              <Stat label={t('admin.students7d')} value={String(s.students7d ?? 0)} />
             </View>
           </View>
         </Card>

@@ -3,6 +3,8 @@ import type { ApiErrorBody, ErrorCode } from '@pgos/shared';
 
 const STATUS: Partial<Record<ErrorCode, HttpStatus>> = {
   VALIDATION_FAILED: HttpStatus.BAD_REQUEST,
+  GOOGLE_TOKEN_INVALID: HttpStatus.UNAUTHORIZED,
+  STUDENT_LOGIN_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
   AMOUNT_INVALID: HttpStatus.BAD_REQUEST,
   REASON_REQUIRED: HttpStatus.BAD_REQUEST,
   CONSENT_REQUIRED: HttpStatus.BAD_REQUEST,

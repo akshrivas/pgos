@@ -254,7 +254,7 @@ export class ListingsService {
     });
   }
 
-  async createEnquiry(slug: string, input: EnquiryCreateInput) {
+  async createEnquiry(slug: string, input: EnquiryCreateInput, studentId: string | null = null) {
     return this.prisma.asSystem(async (tx) => {
       const l = await tx.propertyListing.findFirst({ where: { slug, ...PUBLIC, property: { status: 'ACTIVE' } }, include: { property: { select: { name: true } } } });
       if (!l) throw new ApiError('NOT_FOUND', 'Listing not found');
@@ -270,6 +270,7 @@ export class ListingsService {
           moveIn: input.moveIn ? fromLocalDate(input.moveIn) : null,
           sharing: input.sharing ?? null,
           consentAt: now(),
+          studentId,
         },
       });
       const parts = [`Hello, I am ${input.name}. I would like a room at ${l.property.name}.`];

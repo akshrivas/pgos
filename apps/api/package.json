@@ -22,6 +22,7 @@
     "@nestjs/platform-express": "^11.1.6",
     "@pgos/shared": "*",
     "@prisma/client": "^6.16.0",
+    "google-auth-library": "^9.15.1",
     "pdfkit": "^0.17.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",

@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { SMS_PROVIDER, type SmsProvider } from '../src/auth/sms.provider';
@@ -21,12 +21,9 @@ export interface TestApp {
   http: () => ReturnType<typeof request>;
 }
 
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(override: (b: TestingModuleBuilder) => TestingModuleBuilder = (b) => b): Promise<TestApp> {
   const sms = new FakeSms();
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(SMS_PROVIDER)
-    .useValue(sms)
-    .compile();
+  const moduleRef = await override(Test.createTestingModule({ imports: [AppModule] }).overrideProvider(SMS_PROVIDER).useValue(sms)).compile();
   const app = moduleRef.createNestApplication({ logger: ['error'] });
   configureApp(app);
   await app.init();
@@ -36,9 +33,9 @@ export async function createTestApp(): Promise<TestApp> {
 const TABLES = [
   'laundry_idempotency_keys', 'laundry_settings', 'laundry_payments', 'laundry_charges', 'laundry_orders', 'laundry_customers', 'laundry_plans', 'laundry_services',
   'mess_idempotency_keys', 'mess_settings', 'mess_menus', 'mess_payments', 'mess_charges', 'mess_punches', 'mess_leaves', 'mess_members', 'mess_plans',
-  'partner_enquiries', 'partners', 'platform_audit', 'enquiries', 'property_listings', 'attendance_marks', 'audit_log', 'idempotency_keys', 'message_log', 'payment_allocations', 'deposit_entries', 'payments',
+  'student_sessions', 'partner_enquiries', 'partners', 'platform_audit', 'enquiries', 'property_listings', 'attendance_marks', 'audit_log', 'idempotency_keys', 'message_log', 'payment_allocations', 'deposit_entries', 'payments',
   'charges', 'stay_allocations', 'stays', 'tenants', 'expenses', 'receipt_counters', 'beds', 'rooms',
-  'properties', 'invites', 'memberships', 'organizations', 'auth_sessions', 'otp_challenges', 'users',
+  'properties', 'invites', 'memberships', 'organizations', 'auth_sessions', 'otp_challenges', 'users', 'students',
 ];
 
 /** TRUNCATE bypasses the append-only row triggers, which is what tests want. */

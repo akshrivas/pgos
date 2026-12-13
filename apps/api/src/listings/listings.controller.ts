@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
 import {
   enquiryCreateSchema,
   enquiryUpdateSchema,
@@ -13,6 +13,8 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { Can, Org, Public, type OrgContext } from '../common/auth.context';
 import { ZodPipe } from '../common/zod.pipe';
+import { STUDENT_TOKEN_HEADER } from '../students/students.controller';
+import { StudentsService } from '../students/students.service';
 import { ListingsService } from './listings.service';
 
 const slugParam = z.string().regex(/^[a-z0-9-]{1,80}$/);
@@ -49,7 +51,10 @@ export class ListingsController {
 /** Customer website: published listings, no login. Short CDN caching on reads. */
 @Controller('public')
 export class PublicListingsController {
-  constructor(private readonly listings: ListingsService) {}
+  constructor(
+    private readonly listings: ListingsService,
+    private readonly students: StudentsService,
+  ) {}
 
   @Public()
   @Get('cities')
@@ -74,7 +79,11 @@ export class PublicListingsController {
 
   @Public()
   @Post('listings/:slug/enquiries')
-  enquire(@Param('slug', new ZodPipe(slugParam)) slug: string, @Body(new ZodPipe(enquiryCreateSchema)) body: EnquiryCreateInput) {
-    return this.listings.createEnquiry(slug, body);
+  async enquire(
+    @Param('slug', new ZodPipe(slugParam)) slug: string,
+    @Body(new ZodPipe(enquiryCreateSchema)) body: EnquiryCreateInput,
+    @Headers(STUDENT_TOKEN_HEADER) studentToken?: string,
+  ) {
+    return this.listings.createEnquiry(slug, body, await this.students.optionalStudentId(studentToken));
   }
 }

@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { readStudentName } from './StudentNav';
 
 /**
  * Ask a PG owner or a service partner. The owner/partner sees it in their app, and WhatsApp opens
@@ -11,6 +14,23 @@ export function EnquiryForm({ slug, kind = 'pg', sharings = [], demo = false }: 
   const [error, setError] = useState('');
   const [wa, setWa] = useState<string | null>(null);
   const who = kind === 'pg' ? 'owner' : 'business';
+  const path = usePathname();
+  // Signed-in students get their name and number filled in; the enquiry is linked to their account.
+  const [me, setMe] = useState<{ name: string; phone: string | null } | null>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!readStudentName()) {
+      setSignedIn(false);
+      return;
+    }
+    fetch('/api/student/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { name: string; phone: string | null } | null) => {
+        setMe(p);
+        setSignedIn(!!p);
+      })
+      .catch(() => setSignedIn(false));
+  }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -48,6 +68,11 @@ export function EnquiryForm({ slug, kind = 'pg', sharings = [], demo = false }: 
     return (
       <div className="form">
         <div className="ok">{demo ? `Sent (demo). In the real site the ${who} sees this in their app and contacts you.` : `Sent. The ${who} can see your request in their app and will contact you.`}</div>
+        {signedIn ? (
+          <Link className="note" href="/account">
+            See all your enquiries
+          </Link>
+        ) : null}
         {wa ? (
           <a className="btn btn-wa btn-block" href={wa} target="_blank" rel="noopener">
             Continue on WhatsApp
@@ -57,9 +82,14 @@ export function EnquiryForm({ slug, kind = 'pg', sharings = [], demo = false }: 
     );
   }
   return (
-    <form className="form" onSubmit={submit}>
-      <input name="name" required minLength={2} maxLength={80} placeholder="Your name" autoComplete="name" />
-      <input name="phone" required inputMode="tel" placeholder="Mobile number" autoComplete="tel" pattern="[0-9+ ]{10,15}" />
+    <form className="form" onSubmit={submit} key={me ? 'me' : 'anon'}>
+      {signedIn === false ? (
+        <Link className="signin-hint" href={`/login?next=${encodeURIComponent(path)}`}>
+          <b>Sign in with Google</b> to fill this in and track your enquiries
+        </Link>
+      ) : null}
+      <input name="name" required minLength={2} maxLength={80} placeholder="Your name" autoComplete="name" defaultValue={me?.name ?? ''} />
+      <input name="phone" required inputMode="tel" placeholder="Mobile number" autoComplete="tel" pattern="[0-9+ ]{10,15}" defaultValue={me?.phone?.replace(/^\+91/, '') ?? ''} />
       {kind === 'pg' ? (
         <div className="row">
           <select name="sharing" defaultValue="" aria-label="Room type">

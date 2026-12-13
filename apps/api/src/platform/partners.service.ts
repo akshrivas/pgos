@@ -118,13 +118,13 @@ export class PartnersService {
     });
   }
 
-  async enquire(slug: string, input: PartnerEnquiryInput) {
+  async enquire(slug: string, input: PartnerEnquiryInput, studentId: string | null = null) {
     return this.prisma.asSystem(async (tx) => {
       const p = await tx.partner.findFirst({ where: { slug, ...PUBLIC } });
       if (!p) throw new ApiError('NOT_FOUND', 'Partner not found');
       const recent = await tx.partnerEnquiry.count({ where: { partnerId: p.id, phone: input.phone, createdAt: { gte: new Date(Date.now() - 86_400_000) } } });
       if (recent >= ENQUIRY_LIMIT_PER_DAY) throw new ApiError('TOO_MANY_REQUESTS', 'Too many enquiries from this number today');
-      await tx.partnerEnquiry.create({ data: { partnerId: p.id, name: input.name, phone: input.phone, message: input.message ?? null, consentAt: now() } });
+      await tx.partnerEnquiry.create({ data: { partnerId: p.id, name: input.name, phone: input.phone, message: input.message ?? null, consentAt: now(), studentId } });
       const text = [`Hello, I am ${input.name}. I would like to know about ${p.businessName}.`, input.message ?? ''].join(' ').trim();
       return { ok: true, whatsappUrl: waMeUrl(p.contactPhone, text) };
     });

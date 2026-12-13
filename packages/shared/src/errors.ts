@@ -42,6 +42,8 @@ export const ERROR_CODES = [
   'TOO_MANY_REQUESTS',
   'SLUG_TAKEN',
   'NOTE_REQUIRED',
+  'GOOGLE_TOKEN_INVALID',
+  'STUDENT_LOGIN_UNAVAILABLE',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
