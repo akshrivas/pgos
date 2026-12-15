@@ -211,3 +211,9 @@ live data until a separate preview database is set up.
   be traced; reviews never carry names. Owners reply publicly (`PUT /ratings/:id/reply`); platform admins hide a
   review with a note (`/admin/ratings/:id/hide|show`, platform_audit + owner's audit log). Search rank adds
   `ratingRankPoints` (Bayesian, always below vacancy). Rating links point to `SITE_URL` (the website; API env).
+- Search and sort (website): PG search `q` matches every word against name, locality, address, headline and nearby
+  landmarks (`matchesQuery`, shared). `/v1/public/listings` also takes `verified`, `minRating`, `amenities` (comma list,
+  all required; AC and FOOD are read from rooms / the food option) and `sort` (`LISTING_SORTS`; missing rent or rating
+  sorts last, ties fall back to the recommended score). `/v1/public/partners` takes `q`, `verified`, `available` and
+  `sort` (`PARTNER_SORTS`; price sorts are offered on the website only inside one category). Filtering happens in
+  memory after the live summaries, which is fine at city scale; move it to SQL if a city grows past a few hundred PGs.

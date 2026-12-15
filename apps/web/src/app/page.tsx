@@ -32,7 +32,7 @@ export default async function Home() {
                   </option>
                 ))}
               </select>
-              <input name="q" placeholder="Area or coaching, e.g. Coral Park, Allen" aria-label="Area or landmark" />
+              <input name="q" placeholder="PG name, area or coaching, e.g. Coral Park" aria-label="PG name, area or landmark" />
               <button className="btn btn-brand" type="submit">
                 Find a PG
               </button>

@@ -28,6 +28,10 @@ export const LISTING_AMENITIES = [
 export type ListingAmenity = (typeof LISTING_AMENITIES)[number];
 
 export const FOOD_OPTIONS = ['NONE', 'VEG', 'VEG_NONVEG'] as const;
+
+/** Search orders on the website. RECOMMENDED = free beds, then rating, completeness, freshness. */
+export const LISTING_SORTS = ['RECOMMENDED', 'RENT_ASC', 'RENT_DESC', 'RATING', 'FREE_BEDS'] as const;
+export type ListingSort = (typeof LISTING_SORTS)[number];
 export type FoodOption = (typeof FOOD_OPTIONS)[number];
 
 /** Platform review of a public listing or partner: only APPROVED ones are public. */
@@ -87,8 +91,42 @@ export const publicSearchSchema = z.object({
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),
+  /** Only PGs checked in person by the platform team. */
+  verified: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  /** Minimum resident rating (PGs with fewer than three ratings have none and are left out). */
+  minRating: z.coerce.number().min(1).max(5).optional(),
+  /** Comma-separated amenities, all required: "WIFI,LAUNDRY". Unknown names are refused. */
+  amenities: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v, ctx) => {
+      const list = v.split(',').map((a) => a.trim().toUpperCase()).filter(Boolean);
+      const bad = list.filter((a) => !(LISTING_AMENITIES as readonly string[]).includes(a));
+      if (bad.length) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'AMENITY_INVALID' });
+        return z.NEVER;
+      }
+      return [...new Set(list)] as ListingAmenity[];
+    })
+    .optional(),
+  sort: z.enum(LISTING_SORTS).default('RECOMMENDED'),
 });
 export type PublicSearchInput = z.infer<typeof publicSearchSchema>;
+
+/**
+ * Free-text search: every word must appear somewhere in the text (name, area, address, nearby).
+ * "allen coral" finds a PG near Allen in Coral Park; case and extra spaces do not matter.
+ */
+export function matchesQuery(haystack: readonly (string | null | undefined)[], q: string | undefined): boolean {
+  const words = (q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const hay = haystack.filter(Boolean).join(' ').toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
 
 /** POST /public/listings/:slug/enquiries — a student or parent asks about a PG. */
 export const enquiryCreateSchema = z.object({

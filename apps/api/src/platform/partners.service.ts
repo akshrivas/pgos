@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   PARTNER_APPLY_LIMIT_PER_DAY,
   ENQUIRY_LIMIT_PER_DAY,
+  matchesQuery,
   partnerSlug,
   waMeUrl,
   type EnquiryStatus,
@@ -97,14 +98,30 @@ export class PartnersService {
   async search(input: PartnerSearchInput) {
     return this.prisma.asSystem(async (tx) => {
       const rows = await tx.partner.findMany({
-        where: { ...PUBLIC, city: { equals: input.city, mode: 'insensitive' }, ...(input.category ? { category: input.category } : {}) },
+        where: {
+          ...PUBLIC,
+          city: { equals: input.city, mode: 'insensitive' },
+          ...(input.category ? { category: input.category } : {}),
+          ...(input.verified ? { verifiedAt: { not: null } } : {}),
+          ...(input.available ? { available: true } : {}),
+        },
         orderBy: [{ verifiedAt: { sort: 'desc', nulls: 'last' } }, { available: 'desc' }, { updatedAt: 'desc' }],
         take: 200,
       });
-      const q = input.q?.toLowerCase();
+      const price = (p: (typeof rows)[number]) => (p.priceFromPaise === null ? null : Number(p.priceFromPaise));
+      // No price goes last in both directions; ties keep the recommended order (verified, open, fresh).
+      const last = (v: number | null, dir: 1 | -1) => (v === null ? Infinity : dir * v);
+      const order: Record<typeof input.sort, (a: (typeof rows)[number], b: (typeof rows)[number]) => number> = {
+        RECOMMENDED: () => 0,
+        PRICE_ASC: (a, b) => last(price(a), 1) - last(price(b), 1),
+        PRICE_DESC: (a, b) => last(price(a), -1) - last(price(b), -1),
+        NEWEST: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+      };
       const items = rows
-        .filter((p) => !q || [p.businessName, p.locality, p.headline, p.description, ...p.offerings].join(' ').toLowerCase().includes(q))
-        .map((p) => serializePartner(p, { private: false }));
+        .filter((p) => matchesQuery([p.businessName, p.locality, p.headline, p.description, ...p.offerings], input.q))
+        .map((p, i) => ({ p, i }))
+        .sort((a, b) => order[input.sort](a.p, b.p) || a.i - b.i)
+        .map(({ p }) => serializePartner(p, { private: false }));
       return { city: input.city, category: input.category ?? null, count: items.length, items };
     });
   }

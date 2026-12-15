@@ -70,10 +70,24 @@ export const partnerUpdateSchema = z.object({
 export type PartnerUpdateInput = z.infer<typeof partnerUpdateSchema>;
 
 /** GET /public/partners */
+/** Service directory orders. Price sorts compare within one category (units differ across them). */
+export const PARTNER_SORTS = ['RECOMMENDED', 'PRICE_ASC', 'PRICE_DESC', 'NEWEST'] as const;
+export type PartnerSort = (typeof PARTNER_SORTS)[number];
+
+const flag = z
+  .enum(['true', 'false'])
+  .transform((v) => v === 'true')
+  .optional();
+
 export const partnerSearchSchema = z.object({
   city: z.string().trim().min(2).max(60),
   category: z.enum(PARTNER_CATEGORIES).optional(),
   q: z.string().trim().max(60).optional(),
+  /** Only those checked in person by the platform team. */
+  verified: flag,
+  /** Only those taking new customers now. */
+  available: flag,
+  sort: z.enum(PARTNER_SORTS).default('RECOMMENDED'),
 });
 export type PartnerSearchInput = z.infer<typeof partnerSearchSchema>;
 

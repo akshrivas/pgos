@@ -5,6 +5,7 @@ import {
   formatDisplayDate,
   isAcRoom,
   listingScore,
+  matchesQuery,
   ratingRankPoints,
   listingSlug,
   summarizeListing,
@@ -176,34 +177,39 @@ export class ListingsService {
       })) as ListingRow[];
       const live = await this.liveSummaries(tx, listings.map((l) => l.propertyId));
       const ratings = await loadRatings(tx, listings.map((l) => l.propertyId));
-      const q = input.q?.toLowerCase();
       const today = now().getTime();
-      const items = listings
-        .map((l) => ({ l, s: live.get(l.propertyId)! }))
-        .filter(({ l, s }) => {
+      const scored = listings
+        .map((l) => ({ l, s: live.get(l.propertyId)!, rating: ratings.get(l.propertyId)?.summary ?? null }))
+        .filter(({ l, s, rating }) => {
           if (input.gender && l.property.genderType !== input.gender && l.property.genderType !== 'COED') return false;
           if (input.maxRentPaise && (s.minRentPaise === null || s.minRentPaise > input.maxRentPaise)) return false;
           if (input.sharing && !s.options.some((o) => o.sharing === input.sharing)) return false;
           if (input.ac && !s.hasAc) return false;
           if (input.food && l.food === 'NONE') return false;
           if (input.vacantOnly && s.vacantBeds === 0) return false;
-          if (q) {
-            const hay = [l.property.name, l.locality, l.property.address, l.headline, ...l.nearby].join(' ').toLowerCase();
-            if (!hay.includes(q)) return false;
+          if (input.verified && !l.verifiedAt) return false;
+          if (input.minRating && (!rating || rating.average < input.minRating)) return false;
+          if (input.amenities?.length) {
+            // AC and food come from the rooms and the food option too, not only the ticked list.
+            const has = new Set<string>(l.amenities);
+            if (s.hasAc) has.add('AC');
+            if (l.food !== 'NONE') has.add('FOOD');
+            if (!input.amenities.every((a) => has.has(a))) return false;
           }
-          return true;
+          return matchesQuery([l.property.name, l.locality, l.property.address, l.headline, ...l.nearby], input.q);
         })
-        .map(({ l, s }) => ({ l, s, rating: ratings.get(l.propertyId)?.summary ?? null }))
         .map(({ l, s, rating }) => ({
+          s,
+          rating,
           score:
             ratingRankPoints(rating) +
             listingScore({
-            vacantBeds: s.vacantBeds,
-            photos: l.photos.length,
-            hasDescription: l.description.length >= 80,
-            nearby: l.nearby.length,
-            amenities: l.amenities.length,
-            daysSinceUpdate: Math.floor((today - l.updatedAt.getTime()) / 86_400_000),
+              vacantBeds: s.vacantBeds,
+              photos: l.photos.length,
+              hasDescription: l.description.length >= 80,
+              nearby: l.nearby.length,
+              amenities: l.amenities.length,
+              daysSinceUpdate: Math.floor((today - l.updatedAt.getTime()) / 86_400_000),
             }),
           item: {
             slug: l.slug,
@@ -220,8 +226,19 @@ export class ListingsService {
             summary: s,
             rating: rating ? { average: rating.average, count: rating.count } : null,
           },
-        }))
-        .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name))
+        }));
+      type Row = (typeof scored)[number];
+      // Missing values (no rent set, no ratings yet) always go last, whichever way the sort runs.
+      const last = (v: number | null, dir: 1 | -1) => (v === null ? Infinity : dir * v);
+      const order: Record<typeof input.sort, (a: Row, b: Row) => number> = {
+        RECOMMENDED: () => 0,
+        RENT_ASC: (a, b) => last(a.s.minRentPaise, 1) - last(b.s.minRentPaise, 1),
+        RENT_DESC: (a, b) => last(a.s.minRentPaise, -1) - last(b.s.minRentPaise, -1),
+        RATING: (a, b) => last(a.rating?.average ?? null, -1) - last(b.rating?.average ?? null, -1) || (b.rating?.count ?? 0) - (a.rating?.count ?? 0),
+        FREE_BEDS: (a, b) => b.s.vacantBeds - a.s.vacantBeds,
+      };
+      const items = scored
+        .sort((a, b) => order[input.sort](a, b) || b.score - a.score || a.item.name.localeCompare(b.item.name))
         .slice(0, 100)
         .map((x) => x.item);
       return { city: input.city, count: items.length, items };

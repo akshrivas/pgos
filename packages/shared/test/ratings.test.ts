@@ -67,3 +67,12 @@ describe('RATING-3 summary', () => {
     expect(ratingMonthLabel('2026-12-15')).toBe('Dec 2026');
   });
 });
+
+describe('SEARCH-0 text search', () => {
+  it('needs every word, in any field and any case', async () => {
+    const { matchesQuery } = await import('../src');
+    expect(matchesQuery(['Shanti Boys PG', 'Coral Park', null], undefined)).toBe(true);
+    expect(matchesQuery(['Shanti Boys PG', 'Coral Park'], '  coral   SHANTI ')).toBe(true);
+    expect(matchesQuery(['Shanti Boys PG', 'Coral Park'], 'coral allen')).toBe(false);
+  });
+});
