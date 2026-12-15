@@ -21,6 +21,7 @@ import { ApiError } from '../common/api-error';
 import type { OrgContext } from '../common/auth.context';
 import { fromLocalDate, fromPaise, toLocalDate, toPaise } from '../common/convert';
 import { runIdempotent, type IdempotencyContext } from '../common/idempotency';
+import { ReferralsService } from '../referrals/referrals.service';
 import { assertPropertyAccess } from '../common/scope';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { loadLedger } from './ledger';
@@ -48,6 +49,7 @@ export class StaysService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly referrals: ReferralsService,
   ) {}
 
   /** Room or bed must exist, be active, match the room's billing mode and have no open allocation. */
@@ -165,6 +167,8 @@ export class StaysService {
                   },
                 })
               : null;
+          // A friend who enquired through a tenant's referral link: mark the referral as joined.
+          const referralId = plan.backdated ? null : await this.referrals.linkOnCheckIn(tx, ctx, stay, tenant.phone);
           await this.audit.write(tx, ctx, {
             action: 'stay.checkIn',
             entity: 'stays',
@@ -177,6 +181,7 @@ export class StaysService {
             stay: serializeStay(full),
             firstCharge: { id: charge.id, periodStart: plan.start, periodEnd: plan.end, dueDate: plan.dueDate, amountPaise: plan.amountPaise, backdated: plan.backdated },
             checkInFee: feeCharge ? { id: feeCharge.id, amountPaise: checkInFee, dueDate: input.checkInDate } : null,
+            referralId,
           };
         }),
       )

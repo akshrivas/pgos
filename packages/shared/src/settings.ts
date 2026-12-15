@@ -41,6 +41,8 @@ export const propertySettingsSchema = z.object({
   leavingMidPeriod: z.enum(['NO_REFUND', 'PRORATE']),
   /** One-time fee charged at check-in (admission or maintenance fee); 0 = none. */
   checkInFeePaise: paise,
+  /** Reward to a tenant whose friend checks in through their referral; 0 = referrals off. */
+  referralRewardPaise: paise.max(10_000_000),
 });
 export type PropertySettings = z.infer<typeof propertySettingsSchema>;
 
@@ -55,6 +57,7 @@ export const DEFAULT_PROPERTY_SETTINGS: PropertySettings = Object.freeze({
   shortNotice: 'DEDUCT',
   leavingMidPeriod: 'NO_REFUND',
   checkInFeePaise: 0,
+  referralRewardPaise: 0,
 }) as PropertySettings;
 
 /** Partial update payload for PATCH /properties/:id/settings. */

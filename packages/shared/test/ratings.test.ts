@@ -76,3 +76,16 @@ describe('SEARCH-0 text search', () => {
     expect(matchesQuery(['Shanti Boys PG', 'Coral Park'], 'coral allen')).toBe(false);
   });
 });
+
+describe('REF-0 referral rules', () => {
+  it('makes readable 8-letter codes and validates them', async () => {
+    const { referralCodeFrom, referralCodeSchema, samePhone } = await import('../src');
+    const code = referralCodeFrom(new Uint8Array([0, 1, 2, 3, 30, 31, 200, 255]));
+    expect(code).toHaveLength(8);
+    expect(code).not.toMatch(/[01ILO]/);
+    expect(referralCodeSchema.parse(code.toLowerCase())).toBe(code);
+    expect(referralCodeSchema.safeParse('ABC').success).toBe(false);
+    expect(samePhone('+91 98765 43210', '9876543210')).toBe(true);
+    expect(samePhone('9876543210', '9876543211')).toBe(false);
+  });
+});

@@ -137,6 +137,8 @@ export const enquiryCreateSchema = z.object({
   consent: z.literal(true, { errorMap: () => ({ message: 'CONSENT_REQUIRED' }) }),
   moveIn: z.string().refine(isLocalDate, { message: 'DATE_INVALID' }).optional(),
   sharing: z.number().int().min(1).max(6).optional(),
+  /** A tenant's referral code from a shared link; ignored unless it belongs to this PG. */
+  referralCode: z.string().trim().max(16).optional(),
 });
 export type EnquiryCreateInput = z.infer<typeof enquiryCreateSchema>;
 

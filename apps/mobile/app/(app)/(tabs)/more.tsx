@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { BarChart3, Building2, CalendarCheck, Globe, History, Inbox, LogOut, MessageSquareText, ShieldCheck, SlidersHorizontal, Star, UsersRound } from 'lucide-react-native';
+import { BarChart3, Building2, CalendarCheck, Gift, Globe, History, Inbox, LogOut, MessageSquareText, ShieldCheck, SlidersHorizontal, Star, UsersRound } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { Language } from '@pgos/shared';
@@ -79,6 +79,7 @@ export default function More() {
         <ListItem icon={CalendarCheck} tone="brand" title={t('more.attendance')} onPress={() => router.push('/attendance')} />
         <ListItem icon={Inbox} tone="notice" title={t('more.enquiries')} onPress={() => router.push('/enquiries')} />
         <ListItem icon={Star} tone="notice" title={t('more.ratings')} onPress={() => router.push('/ratings')} />
+        <ListItem icon={Gift} tone="brand" title={t('more.referrals')} onPress={() => router.push('/referrals')} />
         <ListItem icon={BarChart3} tone="brand" title={t('reports.title')} onPress={() => router.push('/reports')} />
         <ListItem icon={History} tone="ink" title={t('more.activity')} onPress={() => router.push('/activity')} />
         <ListItem icon={LogOut} title={t('more.logout')} destructive onPress={() => void logout()} last />

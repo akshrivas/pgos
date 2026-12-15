@@ -17,6 +17,7 @@ interface Enquiry {
   message: string | null;
   moveIn: string | null;
   sharing: number | null;
+  referredBy: string | null;
   status: EnquiryStatus;
   createdAt: string;
   whatsappUrl: string;
@@ -61,6 +62,7 @@ export default function Enquiries() {
               </View>
               <View className="mt-3 flex-row flex-wrap gap-2">
                 {e.sharing ? <Pill tone="ink" caps={false} label={t('enquiries.sharing', { count: e.sharing })} /> : null}
+                {e.referredBy ? <Pill tone="brand" caps={false} label={t('enquiries.referredBy', { name: e.referredBy })} /> : null}
                 {e.moveIn ? <Pill tone="ink" caps={false} label={t('enquiries.moveIn', { date: formatDisplayDate(e.moveIn) })} /> : null}
               </View>
               {e.message ? <T className="mt-2 text-[14px] text-ink-soft">“{e.message}”</T> : null}

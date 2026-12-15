@@ -217,3 +217,10 @@ live data until a separate preview database is set up.
   sorts last, ties fall back to the recommended score). `/v1/public/partners` takes `q`, `verified`, `available` and
   `sort` (`PARTNER_SORTS`; price sorts are offered on the website only inside one category). Filtering happens in
   memory after the live summaries, which is fine at city scale; move it to SQL if a city grows past a few hundred PGs.
+- Referrals ("bring a friend, get rent off"): property setting `referralRewardPaise` (0 = off). From the tenant profile the
+  owner/manager shares a link (`POST /stays/:id/referral-link`, code in `referral_codes`, one per stay) that opens
+  `SITE_URL/r/<code>`; the website sets cookie `kn_ref` and the enquiry carries `referralCode`, which creates an ENQUIRED
+  `referrals` row (org data, RLS). When that phone checks in (not back-dated) it becomes JOINED with the reward snapshotted;
+  staff can also record "who referred them" by hand. Only the Owner rewards (`charge.discount`): a DISCOUNT charge on the
+  referrer's open stay (ledger stays append-only) and status REWARDED; or declines with a note. No self-referral (same
+  tenant or phone), one referral per referred stay.

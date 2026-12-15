@@ -45,6 +45,7 @@ export default function RentSettings() {
       depFixed: p.deposit.type === 'FIXED' ? rupeesText(p.deposit.amountPaise) : '5000',
       depMonths: p.deposit.type === 'MONTHS' ? String(p.deposit.months) : '1',
       fee: rupeesText(p.checkInFeePaise ?? 0),
+      referral: rupeesText(p.referralRewardPaise ?? 0),
     });
   }, [property]);
 
@@ -82,6 +83,7 @@ export default function RentSettings() {
             ? { type: 'MONTHS', months: int(txt.depMonths ?? '') }
             : { type: 'NONE' },
       checkInFeePaise: (txt.fee ?? '').trim() ? (parseRupees(txt.fee ?? '') ?? NaN) : 0,
+      referralRewardPaise: (txt.referral ?? '').trim() ? (parseRupees(txt.referral ?? '') ?? NaN) : 0,
     };
     return out;
   };
@@ -181,6 +183,13 @@ export default function RentSettings() {
         <Card>
           <Field label={t('rules.checkInFeeAmount')} prefix="₹" keyboardType="number-pad" value={txt.fee} onChangeText={(v) => tx('fee', v)} />
           <T className="-mt-2 text-xs text-ink-muted">{t('rules.checkInFeeHint')}</T>
+        </Card>
+      </Section>
+
+      <Section title={t('rules.referral')}>
+        <Card>
+          <Field label={t('rules.referralAmount')} prefix="₹" keyboardType="number-pad" value={txt.referral} onChangeText={(v) => tx('referral', v)} />
+          <T className="-mt-2 text-xs text-ink-muted">{t('rules.referralHint')}</T>
         </Card>
       </Section>
 

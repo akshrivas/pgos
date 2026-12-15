@@ -24,6 +24,7 @@ import type { OrgContext } from '../common/auth.context';
 import { now } from '../common/clock';
 import { fromLocalDate, toLocalDate, toPaise } from '../common/convert';
 import { assertPropertyAccess, propertyScope } from '../common/scope';
+import { ReferralsService } from '../referrals/referrals.service';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { loadRatings } from '../ratings/ratings.data';
 
@@ -42,6 +43,7 @@ export class ListingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly referrals: ReferralsService,
   ) {}
 
   // ── Owner side ─────────────────────────────────────────────────────────
@@ -123,7 +125,7 @@ export class ListingsService {
     return this.prisma.withOrg(ctx.orgId, async (tx) => {
       const rows = await tx.enquiry.findMany({
         where: { propertyId: propertyId ?? propertyScope(ctx) },
-        include: { property: { select: { name: true } } },
+        include: { property: { select: { name: true } }, referral: { select: { status: true, referrerStay: { select: { tenant: { select: { name: true } } } } } } },
         orderBy: { createdAt: 'desc' },
         take: 200,
       });
@@ -137,6 +139,7 @@ export class ListingsService {
         moveIn: e.moveIn ? toLocalDate(e.moveIn) : null,
         sharing: e.sharing,
         status: e.status,
+        referredBy: e.referral ? e.referral.referrerStay.tenant.name : null,
         createdAt: e.createdAt.toISOString(),
         whatsappUrl: waMeUrl(e.phone, `Hello ${e.name}, thank you for asking about ${e.property.name}.`),
       }));
@@ -286,7 +289,7 @@ export class ListingsService {
       if (!l) throw new ApiError('NOT_FOUND', 'Listing not found');
       const recent = await tx.enquiry.count({ where: { propertyId: l.propertyId, phone: input.phone, createdAt: { gte: new Date(Date.now() - 86_400_000) } } });
       if (recent >= ENQUIRY_LIMIT_PER_DAY) throw new ApiError('TOO_MANY_REQUESTS', 'Too many enquiries from this number today');
-      await tx.enquiry.create({
+      const enquiry = await tx.enquiry.create({
         data: {
           orgId: l.orgId,
           propertyId: l.propertyId,
@@ -299,6 +302,7 @@ export class ListingsService {
           studentId,
         },
       });
+      await this.referrals.onEnquiry(tx, enquiry, input.referralCode);
       const parts = [`Hello, I am ${input.name}. I would like a room at ${l.property.name}.`];
       if (input.sharing) parts.push(`Sharing: ${input.sharing}.`);
       if (input.moveIn) parts.push(`From ${formatDisplayDate(input.moveIn)}.`);

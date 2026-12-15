@@ -1,7 +1,7 @@
 import { formatDisplayDate, formatINR } from '@pgos/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, DoorOpen, Eye, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, Star, TrendingUp, Users } from 'lucide-react-native';
+import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, DoorOpen, Eye, Gift, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, Star, TrendingUp, UserPlus, Users } from 'lucide-react-native';
 import { agoKey, sendReminder } from '../../../src/features/remind';
 import { OutboxBanner } from '../../../src/features/OutboxBanner';
 import { useState } from 'react';
@@ -82,6 +82,11 @@ export default function TenantProfileScreen() {
   // Rating link for a stay of 30+ days, or a past stay; opens WhatsApp with the private link.
   const askRating = useMutation({
     mutationFn: (stayId: string) => api<{ whatsappUrl: string; submitted: boolean }>(`/stays/${stayId}/rating-invite`, { method: 'POST' }),
+    onSuccess: (r) => void Linking.openURL(r.whatsappUrl),
+  });
+  // Referral link for a current tenant ("bring a friend"); opens WhatsApp with their link.
+  const shareReferral = useMutation({
+    mutationFn: (stayId: string) => api<{ whatsappUrl: string }>(`/stays/${stayId}/referral-link`, { method: 'POST' }),
     onSuccess: (r) => void Linking.openURL(r.whatsappUrl),
   });
   const withdraw = useMutation({
@@ -175,6 +180,7 @@ export default function TenantProfileScreen() {
 
           {withdraw.error ? <ErrorBanner message={errorMessage(t, withdraw.error)} /> : null}
           {askRating.error ? <ErrorBanner message={errorMessage(t, askRating.error)} /> : null}
+          {shareReferral.error ? <ErrorBanner message={errorMessage(t, shareReferral.error)} /> : null}
           <Section title={t('tenant.actions')}>
             <ListGroup>
               <ListItem icon={IndianRupee} tone="brand" title={t('collect.button')} onPress={() => router.push({ pathname: '/collect', params: { stayId: stay.id } })} />
@@ -197,6 +203,13 @@ export default function TenantProfileScreen() {
                 />
               ) : null}
               <ListItem icon={Star} tone="notice" title={t('tenant.askRating')} subtitle={t('tenant.askRatingHint')} onPress={() => askRating.mutate(stay.id)} />
+              <ListItem icon={Gift} tone="brand" title={t('tenant.shareReferral')} subtitle={t('tenant.shareReferralHint')} onPress={() => shareReferral.mutate(stay.id)} />
+              <ListItem
+                icon={UserPlus}
+                tone="ink"
+                title={t('tenant.referredBy')}
+                onPress={() => router.push({ pathname: '/referral-new', params: { stayId: stay.id, tenantId: tenant.id, propertyName: stay.property.name, name: tenant.name } })}
+              />
               <ListItem icon={Plus} tone="ink" title={t('tenant.addCharge')} onPress={() => router.push({ pathname: '/add-charge', params: { stayId: stay.id } })} />
               <ListItem icon={ArrowLeftRight} tone="info" title={t('tenant.transfer')} onPress={() => router.push({ pathname: '/stay/[id]/transfer', params: { id: stay.id } })} />
               <ListItem icon={TrendingUp} tone="ink" title={t('tenant.changeRent')} onPress={() => router.push({ pathname: '/stay/[id]/rent', params: { id: stay.id } })} />

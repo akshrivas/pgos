@@ -45,6 +45,10 @@ export const ERROR_CODES = [
   'GOOGLE_TOKEN_INVALID',
   'STUDENT_LOGIN_UNAVAILABLE',
   'RATING_TOO_SOON',
+  'REFERRAL_OFF',
+  'REFERRAL_SELF',
+  'REFERRAL_EXISTS',
+  'REFERRAL_NOT_PENDING',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

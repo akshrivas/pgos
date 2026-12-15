@@ -37,6 +37,8 @@ export default function AppLayout() {
       <Stack.Screen name="listing" options={{ title: t('listing.title') }} />
       <Stack.Screen name="enquiries" options={{ title: t('enquiries.title') }} />
       <Stack.Screen name="ratings" options={{ title: t('ratings.title') }} />
+      <Stack.Screen name="referrals" options={{ title: t('referrals.title') }} />
+      <Stack.Screen name="referral-new" options={{ title: t('referrals.pickTitle') }} />
       <Stack.Screen name="add-charge" options={{ title: t('charge.title') }} />
       <Stack.Screen name="payment-reverse" options={{ title: t('reverse.title') }} />
       <Stack.Screen name="add-expense" options={{ title: t('expense.add') }} />

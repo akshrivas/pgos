@@ -4,7 +4,7 @@ import type { Language } from './enums';
  * Template kinds: the logged message kinds plus the parent/guardian versions of the
  * receipt and the reminder (Kota hostels: parents pay and must get receipts).
  */
-export const TEMPLATE_KINDS = ['RENT_REMINDER', 'RECEIPT', 'RENT_REMINDER_GUARDIAN', 'RECEIPT_GUARDIAN', 'ABSENCE_GUARDIAN', 'VACANCY_SHARE', 'SETTLEMENT', 'RATING_REQUEST'] as const;
+export const TEMPLATE_KINDS = ['RENT_REMINDER', 'RECEIPT', 'RENT_REMINDER_GUARDIAN', 'RECEIPT_GUARDIAN', 'ABSENCE_GUARDIAN', 'VACANCY_SHARE', 'SETTLEMENT', 'RATING_REQUEST', 'REFERRAL_INVITE', 'REFERRAL_REWARD'] as const;
 export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
 
 /** Who a receipt or reminder goes to. */
@@ -53,6 +53,8 @@ export const TEMPLATE_PLACEHOLDERS: Record<TemplateKind, readonly string[]> = {
   VACANCY_SHARE: ['pg_name', 'beds', 'phone', 'address'],
   SETTLEMENT: ['name', 'deposit', 'deductions', 'refund', 'pg_name'],
   RATING_REQUEST: ['name', 'pg_name', 'rating_link'],
+  REFERRAL_INVITE: ['name', 'pg_name', 'reward', 'referral_link'],
+  REFERRAL_REWARD: ['name', 'friend_name', 'reward', 'pg_name'],
 };
 
 /** Default templates (FR-10.5: the Owner can edit them). Tenant messages default to Hindi (FR-10.1). */
@@ -88,6 +90,14 @@ export const DEFAULT_TEMPLATES: Record<TemplateKind, Record<Language, string>> =
   RATING_REQUEST: {
     hi: 'नमस्ते {name}, {pg_name} में आपका अनुभव कैसा रहा? 1 मिनट में रेटिंग दें, इससे दूसरे छात्रों को सही PG चुनने में मदद मिलेगी: {rating_link}',
     en: 'Hi {name}, how is your stay at {pg_name}? Please rate it in 1 minute. It helps other students choose the right PG: {rating_link}',
+  },
+  REFERRAL_INVITE: {
+    hi: 'नमस्ते {name}, अपने दोस्तों को {pg_name} बुलाइए! जो दोस्त इस लिंक से पूछकर यहाँ रहने आएगा, उसके लिए आपके किराए में {reward} की छूट मिलेगी। लिंक शेयर करें: {referral_link}',
+    en: 'Hi {name}, invite your friends to {pg_name}! When a friend asks through this link and moves in, you get {reward} off your rent. Share it: {referral_link}',
+  },
+  REFERRAL_REWARD: {
+    hi: 'नमस्ते {name}, आपके दोस्त {friend_name} {pg_name} में आ गए हैं। धन्यवाद! आपके किराए में {reward} की छूट जोड़ दी गई है।',
+    en: 'Hi {name}, your friend {friend_name} has moved in to {pg_name}. Thank you! {reward} has been taken off your rent.',
   },
 };
 
@@ -159,4 +169,7 @@ export const TEMPLATE_SAMPLE: Record<string, string> = {
   deductions: '₹2,000',
   refund: '₹5,000',
   rating_link: 'https://kotanest.in/rate/abc123',
+  reward: '₹500',
+  referral_link: 'https://kotanest.in/r/K7MQ2XPA',
+  friend_name: 'Aman',
 };

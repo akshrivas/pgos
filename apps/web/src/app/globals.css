@@ -364,3 +364,4 @@ ol.steps { margin: 14px 0 0; padding-left: 20px; color: var(--soft); display: gr
 .chips-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: -6px 0 18px; }
 .chips-filter .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--soft); }
 .chips-filter .btn { min-height: 38px; padding: 0 16px; }
+.ref-note { background: var(--brand-soft, #e6f1ef); color: var(--brand); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; }

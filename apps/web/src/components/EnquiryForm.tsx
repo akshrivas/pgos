@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { readReferrer } from '../lib/referral';
 import { useEffect, useState } from 'react';
 import { readStudentName } from './StudentNav';
 
@@ -18,6 +19,10 @@ export function EnquiryForm({ slug, kind = 'pg', sharings = [], demo = false }: 
   // Signed-in students get their name and number filled in; the enquiry is linked to their account.
   const [me, setMe] = useState<{ name: string; phone: string | null } | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [referrer, setReferrer] = useState<string | null>(null);
+  useEffect(() => {
+    if (kind === 'pg') setReferrer(readReferrer(slug));
+  }, [kind, slug]);
   useEffect(() => {
     if (!readStudentName()) {
       setSignedIn(false);
@@ -83,6 +88,7 @@ export function EnquiryForm({ slug, kind = 'pg', sharings = [], demo = false }: 
   }
   return (
     <form className="form" onSubmit={submit} key={me ? 'me' : 'anon'}>
+      {referrer ? <div className="ref-note">{referrer} invited you here. Send your request below so the PG knows.</div> : null}
       {signedIn === false ? (
         <Link className="signin-hint" href={`/login?next=${encodeURIComponent(path)}`}>
           <b>Sign in with Google</b> to fill this in and track your enquiries

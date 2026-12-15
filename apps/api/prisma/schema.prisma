@@ -306,6 +306,8 @@ model Property {
   listing        PropertyListing?
   enquiries      Enquiry[]
   ratings        PropertyRating[]
+  referralCodes  ReferralCode[]
+  referrals      Referral[]
 
   @@index([orgId])
   @@map("properties")
@@ -413,6 +415,9 @@ model Stay {
   depositEntries  DepositEntry[]
   attendanceMarks AttendanceMark[]
   rating          PropertyRating?
+  referralCode    ReferralCode?
+  referralsMade   Referral[]       @relation("ReferrerStay")
+  referredBy      Referral?        @relation("ReferredStay")
 
   @@index([orgId, status])
   @@index([propertyId, status])
@@ -636,8 +641,9 @@ model Enquiry {
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
-  student  Student? @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  property Property  @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  student  Student?  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  referral Referral?
 
   @@index([propertyId, createdAt])
   @@index([phone, propertyId, createdAt])
@@ -1228,4 +1234,68 @@ model PropertyRating {
   @@index([propertyId, submittedAt])
   @@index([orgId])
   @@map("property_ratings")
+}
+
+// ── Referrals: "bring a friend" (org data, RLS) ───────────────────────────
+
+enum ReferralStatus {
+  ENQUIRED
+  JOINED
+  REWARDED
+  DECLINED
+}
+
+/// A tenant's shareable code, one per stay.
+model ReferralCode {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId      String   @map("org_id") @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  stayId     String   @unique @map("stay_id") @db.Uuid
+  code       String   @unique
+  createdBy  String   @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  property  Property   @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  stay      Stay       @relation(fields: [stayId], references: [id], onDelete: Restrict)
+  referrals Referral[]
+
+  @@index([orgId])
+  @@map("referral_codes")
+}
+
+/// A friend brought by a tenant: from an enquiry through their link, or recorded by the owner.
+/// One referral per new stay, so a tenant is rewarded at most once per friend.
+model Referral {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId          String         @map("org_id") @db.Uuid
+  propertyId     String         @map("property_id") @db.Uuid
+  referrerStayId String         @map("referrer_stay_id") @db.Uuid
+  codeId         String?        @map("code_id") @db.Uuid
+  enquiryId      String?        @unique @map("enquiry_id") @db.Uuid
+  referredStayId String?        @unique @map("referred_stay_id") @db.Uuid
+  friendName     String         @map("friend_name")
+  friendPhone    String         @map("friend_phone")
+  status         ReferralStatus @default(ENQUIRED)
+  /// The property's reward when the friend joined; the Owner may give a different amount.
+  rewardPaise    BigInt         @default(0) @map("reward_paise")
+  /// The DISCOUNT charge on the referrer's stay.
+  rewardChargeId String?        @unique @map("reward_charge_id") @db.Uuid
+  joinedAt       DateTime?      @map("joined_at") @db.Timestamptz(3)
+  decidedBy      String?        @map("decided_by") @db.Uuid
+  decidedAt      DateTime?      @map("decided_at") @db.Timestamptz(3)
+  note           String?
+  createdBy      String?        @map("created_by") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property     Property      @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  referrerStay Stay          @relation("ReferrerStay", fields: [referrerStayId], references: [id], onDelete: Restrict)
+  referredStay Stay?         @relation("ReferredStay", fields: [referredStayId], references: [id], onDelete: Restrict)
+  code         ReferralCode? @relation(fields: [codeId], references: [id], onDelete: Restrict)
+  enquiry      Enquiry?      @relation(fields: [enquiryId], references: [id], onDelete: Restrict)
+
+  @@index([propertyId, status])
+  @@index([propertyId, friendPhone])
+  @@index([orgId])
+  @@map("referrals")
 }
