@@ -25,6 +25,8 @@ const schema = z.object({
   PLATFORM_ADMIN_PHONES: z.string().default(''),
   /** Google sign-in for students: OAuth client ids whose ID tokens are accepted (comma-separated). Empty = off. */
   GOOGLE_CLIENT_IDS: z.string().default(''),
+  /** The student website (rating links point there), e.g. https://pgos-web.vercel.app. Falls back to PUBLIC_BASE_URL. */
+  SITE_URL: z.string().url().optional(),
 });
 
 export type AppConfig = z.infer<typeof schema>;

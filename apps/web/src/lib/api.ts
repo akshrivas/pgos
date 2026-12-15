@@ -1,4 +1,4 @@
-import type { FoodOption, GenderType, ListingAmenity, ListingSummary, PartnerCategory, PriceUnit } from '@pgos/shared';
+import type { FoodOption, GenderType, ListingAmenity, ListingSummary, PartnerCategory, PriceUnit, RatingCategory, RatingScores } from '@pgos/shared';
 import { SITE } from '../site';
 
 export interface ListingCardData {
@@ -15,9 +15,28 @@ export interface ListingCardData {
   summary: ListingSummary;
   /** Checked in person by the platform team. */
   verified: boolean;
+  /** From verified residents; null until a PG has three ratings. */
+  rating: { average: number; count: number } | null;
 }
 
-export interface ListingDetail extends Omit<ListingCardData, 'photo'> {
+export interface Review {
+  id: string;
+  overall: number;
+  scores: RatingScores;
+  comment: string;
+  month: string;
+  ownerReply: string | null;
+}
+
+export interface Ratings {
+  count: number;
+  average: number;
+  categories: Record<RatingCategory, number | null>;
+  reviews: Review[];
+}
+
+export interface ListingDetail extends Omit<ListingCardData, 'photo' | 'rating'> {
+  ratings: Ratings | null;
   address: string;
   description: string;
   rules: string;

@@ -305,6 +305,7 @@ model Property {
   receiptCounter ReceiptCounter?
   listing        PropertyListing?
   enquiries      Enquiry[]
+  ratings        PropertyRating[]
 
   @@index([orgId])
   @@map("properties")
@@ -411,6 +412,7 @@ model Stay {
   payments        Payment[]
   depositEntries  DepositEntry[]
   attendanceMarks AttendanceMark[]
+  rating          PropertyRating?
 
   @@index([orgId, status])
   @@index([propertyId, status])
@@ -1190,4 +1192,40 @@ model StudentSession {
 
   @@index([studentId])
   @@map("student_sessions")
+}
+
+/// A verified resident's rating of a PG (one per stay). The owner creates the invite (a private
+/// link) and the resident fills it on the website without logging in. Working record, not money:
+/// the resident may change their scores; the owner may reply; a platform admin may hide it.
+model PropertyRating {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId        String    @map("org_id") @db.Uuid
+  propertyId   String    @map("property_id") @db.Uuid
+  stayId       String    @unique @map("stay_id") @db.Uuid
+  /// Private link token (random, 32 bytes base64url); the owner can share it again.
+  token        String    @unique
+  invitedBy    String    @map("invited_by") @db.Uuid
+  invitedAt    DateTime  @default(now()) @map("invited_at") @db.Timestamptz(3)
+  submittedAt  DateTime? @map("submitted_at") @db.Timestamptz(3)
+  hygiene      Int?      @db.SmallInt
+  food         Int?      @db.SmallInt
+  safety       Int?      @db.SmallInt
+  study        Int?      @db.SmallInt
+  maintenance  Int?      @db.SmallInt
+  value        Int?      @db.SmallInt
+  comment      String    @default("")
+  ownerReply   String?   @map("owner_reply")
+  ownerReplyAt DateTime? @map("owner_reply_at") @db.Timestamptz(3)
+  /// Hidden by a platform admin (abuse, personal details); the note says why.
+  hiddenAt     DateTime? @map("hidden_at") @db.Timestamptz(3)
+  hiddenNote   String?   @map("hidden_note")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  stay     Stay     @relation(fields: [stayId], references: [id], onDelete: Restrict)
+
+  @@index([propertyId, submittedAt])
+  @@index([orgId])
+  @@map("property_ratings")
 }

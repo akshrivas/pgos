@@ -19,3 +19,4 @@ export * from './partners';
 export * from './mess';
 export * from './laundry';
 export * from './students';
+export * from './ratings';

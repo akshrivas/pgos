@@ -1,4 +1,4 @@
-import { formatINR, type FoodOption, type GenderType, type ListingAmenity, type PartnerCategory, type PriceUnit } from '@pgos/shared';
+import { formatINR, type FoodOption, type GenderType, type ListingAmenity, type PartnerCategory, type PriceUnit, type RatingCategory } from '@pgos/shared';
 
 export const rupees = (paise: number) => formatINR(paise);
 
@@ -33,3 +33,15 @@ export const CATEGORY: Record<PartnerCategory, { plural: string; one: string; ic
 
 export const PRICE_UNIT: Record<PriceUnit, string> = { MONTH: 'month', DAY: 'day', MEAL: 'meal', KG: 'kg', TRIP: 'trip', ITEM: 'item' };
 export const priceLabel = (paise: number | null, unit: PriceUnit) => (paise === null ? null : `${rupees(paise)} / ${PRICE_UNIT[unit]}`);
+
+/** Rating categories as students read them, with a short hint for the rating form. */
+export const RATING_LABEL: Record<RatingCategory, { label: string; hint: string }> = {
+  HYGIENE: { label: 'Cleanliness', hint: 'Rooms, bathrooms, kitchen' },
+  FOOD: { label: 'Food', hint: 'Taste, quality, on time' },
+  SAFETY: { label: 'Safety', hint: 'Warden, CCTV, gate, feels safe' },
+  STUDY: { label: 'Study environment', hint: 'Quiet, light, Wi-Fi, study table' },
+  MAINTENANCE: { label: 'Maintenance and owner', hint: 'Problems fixed quickly, owner behaviour' },
+  VALUE: { label: 'Value for money', hint: 'Worth the rent?' },
+};
+
+export const ratingText = (n: number) => n.toFixed(1);

@@ -5,6 +5,7 @@ import {
   formatDisplayDate,
   isAcRoom,
   listingScore,
+  ratingRankPoints,
   listingSlug,
   summarizeListing,
   waMeUrl,
@@ -23,6 +24,7 @@ import { now } from '../common/clock';
 import { fromLocalDate, toLocalDate, toPaise } from '../common/convert';
 import { assertPropertyAccess, propertyScope } from '../common/scope';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
+import { loadRatings } from '../ratings/ratings.data';
 
 /** Public means: the owner published it and a platform admin approved it. */
 const PUBLIC = { published: true, reviewStatus: 'APPROVED' as const };
@@ -173,6 +175,7 @@ export class ListingsService {
         include: { property: { select: { id: true, name: true, address: true, city: true, genderType: true } } },
       })) as ListingRow[];
       const live = await this.liveSummaries(tx, listings.map((l) => l.propertyId));
+      const ratings = await loadRatings(tx, listings.map((l) => l.propertyId));
       const q = input.q?.toLowerCase();
       const today = now().getTime();
       const items = listings
@@ -190,15 +193,18 @@ export class ListingsService {
           }
           return true;
         })
-        .map(({ l, s }) => ({
-          score: listingScore({
+        .map(({ l, s }) => ({ l, s, rating: ratings.get(l.propertyId)?.summary ?? null }))
+        .map(({ l, s, rating }) => ({
+          score:
+            ratingRankPoints(rating) +
+            listingScore({
             vacantBeds: s.vacantBeds,
             photos: l.photos.length,
             hasDescription: l.description.length >= 80,
             nearby: l.nearby.length,
             amenities: l.amenities.length,
             daysSinceUpdate: Math.floor((today - l.updatedAt.getTime()) / 86_400_000),
-          }),
+            }),
           item: {
             slug: l.slug,
             name: l.property.name,
@@ -212,6 +218,7 @@ export class ListingsService {
             amenities: l.amenities,
             nearby: l.nearby.slice(0, 2),
             summary: s,
+            rating: rating ? { average: rating.average, count: rating.count } : null,
           },
         }))
         .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name))
@@ -229,6 +236,7 @@ export class ListingsService {
       })) as ListingRow | null;
       if (!l) throw new ApiError('NOT_FOUND', 'Listing not found');
       const s = (await this.liveSummaries(tx, [l.propertyId])).get(l.propertyId)!;
+      const ratings = (await loadRatings(tx, [l.propertyId], 20)).get(l.propertyId)!;
       const text = `Hello, I found ${l.property.name}${l.locality ? ` (${l.locality})` : ''} online and would like to know about a room.`;
       return {
         slug: l.slug,
@@ -250,6 +258,7 @@ export class ListingsService {
         verified: !!l.verifiedAt,
         updatedAt: l.updatedAt.toISOString(),
         summary: s,
+        ratings: ratings.summary ? { ...ratings.summary, reviews: ratings.reviews } : null,
       };
     });
   }

@@ -203,3 +203,11 @@ live data until a separate preview database is set up.
   `students` is platform-level (no org_id, no RLS, `asSystem`). The first sign-in asks for the phone (`needsProfile`).
   Enquiries sent while signed in get `student_id`; a stale token never blocks an enquiry. Demo sign-in with just a name
   (`/students/demo`) only when `DEMO_MODE=true`. Website needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (same client id).
+- PG ratings (verified residents only): `property_ratings`, one row per stay, org data with RLS. The owner or manager
+  creates a private link from the tenant profile (`POST /stays/:id/rating-invite`, allowed after 30 days of stay or
+  for a closed stay; WhatsApp template `RATING_REQUEST`). The resident rates on the website `/rate/<token>` without
+  login (`/v1/public/ratings/:token`, asSystem) and may change it later. Six categories 1–5 (food optional); nothing
+  is shown, to the public or the owner, until a PG has 3 visible ratings (`RATING_MIN_TO_SHOW`) so a resident cannot
+  be traced; reviews never carry names. Owners reply publicly (`PUT /ratings/:id/reply`); platform admins hide a
+  review with a note (`/admin/ratings/:id/hide|show`, platform_audit + owner's audit log). Search rank adds
+  `ratingRankPoints` (Bayesian, always below vacancy). Rating links point to `SITE_URL` (the website; API env).

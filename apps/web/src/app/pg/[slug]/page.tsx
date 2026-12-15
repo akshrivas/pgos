@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Gallery } from '../../../components/Gallery';
 import { notFound } from 'next/navigation';
 import { EnquiryForm } from '../../../components/EnquiryForm';
+import { RatingBadge, RatingsBlock } from '../../../components/Ratings';
 import { getListing, NotFound, type ListingDetail } from '../../../lib/api';
 import { AMENITY_LABEL, citySlug, FOOD_LABEL, GENDER_LABEL, rupees, SHARING_LABEL } from '../../../lib/format';
 import { safeWhatsApp, SITE } from '../../../site';
@@ -43,6 +44,7 @@ export default async function ListingPage({ params }: Props) {
     image: l.photos,
     priceRange: s.minRentPaise !== null ? `${rupees(s.minRentPaise)}–${rupees(s.maxRentPaise ?? s.minRentPaise)} per month` : undefined,
     amenityFeature: l.amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: AMENITY_LABEL[a], value: true })),
+    aggregateRating: l.ratings ? { '@type': 'AggregateRating', ratingValue: l.ratings.average, ratingCount: l.ratings.count, bestRating: 5, worstRating: 1 } : undefined,
   };
   return (
     <main className="wrap detail-page">
@@ -60,6 +62,11 @@ export default async function ListingPage({ params }: Props) {
             {where} · {GENDER_LABEL[l.gender]} · {FOOD_LABEL[l.food]}
           </p>
           <div className="chips" style={{ marginTop: 12 }}>
+            {l.ratings ? (
+              <a href="#ratings">
+                <RatingBadge average={l.ratings.average} count={l.ratings.count} />
+              </a>
+            ) : null}
             {l.verified ? <span className="chip chip-verified">Verified by {SITE.brand}</span> : null}
             {s.vacantBeds > 0 ? <span className="chip chip-live">{s.vacantBeds === 1 ? '1 bed free now' : `${s.vacantBeds} beds free now`}</span> : <span className="chip chip-full">Full right now, ask about the next free bed</span>}
             <span className="chip">Live from the owner&apos;s records</span>
@@ -129,6 +136,8 @@ export default async function ListingPage({ params }: Props) {
               ) : null}
             </div>
           ) : null}
+
+          {l.ratings ? <RatingsBlock r={l.ratings} pgName={l.name} /> : null}
 
           {l.rules ? (
             <div className="block">

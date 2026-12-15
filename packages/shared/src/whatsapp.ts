@@ -4,7 +4,7 @@ import type { Language } from './enums';
  * Template kinds: the logged message kinds plus the parent/guardian versions of the
  * receipt and the reminder (Kota hostels: parents pay and must get receipts).
  */
-export const TEMPLATE_KINDS = ['RENT_REMINDER', 'RECEIPT', 'RENT_REMINDER_GUARDIAN', 'RECEIPT_GUARDIAN', 'ABSENCE_GUARDIAN', 'VACANCY_SHARE', 'SETTLEMENT'] as const;
+export const TEMPLATE_KINDS = ['RENT_REMINDER', 'RECEIPT', 'RENT_REMINDER_GUARDIAN', 'RECEIPT_GUARDIAN', 'ABSENCE_GUARDIAN', 'VACANCY_SHARE', 'SETTLEMENT', 'RATING_REQUEST'] as const;
 export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
 
 /** Who a receipt or reminder goes to. */
@@ -52,6 +52,7 @@ export const TEMPLATE_PLACEHOLDERS: Record<TemplateKind, readonly string[]> = {
   ABSENCE_GUARDIAN: ['guardian_name', 'name', 'date', 'pg_name', 'phone'],
   VACANCY_SHARE: ['pg_name', 'beds', 'phone', 'address'],
   SETTLEMENT: ['name', 'deposit', 'deductions', 'refund', 'pg_name'],
+  RATING_REQUEST: ['name', 'pg_name', 'rating_link'],
 };
 
 /** Default templates (FR-10.5: the Owner can edit them). Tenant messages default to Hindi (FR-10.1). */
@@ -83,6 +84,10 @@ export const DEFAULT_TEMPLATES: Record<TemplateKind, Record<Language, string>> =
   SETTLEMENT: {
     hi: 'नमस्ते {name}, {pg_name} का हिसाब: जमा राशि {deposit}, कटौती {deductions}, वापसी {refund}। धन्यवाद!',
     en: 'Hi {name}, your settlement at {pg_name}: deposit {deposit}, deductions {deductions}, refund {refund}. Thank you!',
+  },
+  RATING_REQUEST: {
+    hi: 'नमस्ते {name}, {pg_name} में आपका अनुभव कैसा रहा? 1 मिनट में रेटिंग दें, इससे दूसरे छात्रों को सही PG चुनने में मदद मिलेगी: {rating_link}',
+    en: 'Hi {name}, how is your stay at {pg_name}? Please rate it in 1 minute. It helps other students choose the right PG: {rating_link}',
   },
 };
 
@@ -153,4 +158,5 @@ export const TEMPLATE_SAMPLE: Record<string, string> = {
   deposit: '₹7,000',
   deductions: '₹2,000',
   refund: '₹5,000',
+  rating_link: 'https://kotanest.in/rate/abc123',
 };

@@ -1,7 +1,7 @@
 import { formatDisplayDate, formatINR } from '@pgos/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, DoorOpen, Eye, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, TrendingUp, Users } from 'lucide-react-native';
+import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, DoorOpen, Eye, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, Star, TrendingUp, Users } from 'lucide-react-native';
 import { agoKey, sendReminder } from '../../../src/features/remind';
 import { OutboxBanner } from '../../../src/features/OutboxBanner';
 import { useState } from 'react';
@@ -78,6 +78,11 @@ export default function TenantProfileScreen() {
   const reveal = useMutation({
     mutationFn: () => api<{ idNumber: string }>(`/tenants/${id}/id-number`),
     onSuccess: (r) => setFullId(r.idNumber),
+  });
+  // Rating link for a stay of 30+ days, or a past stay; opens WhatsApp with the private link.
+  const askRating = useMutation({
+    mutationFn: (stayId: string) => api<{ whatsappUrl: string; submitted: boolean }>(`/stays/${stayId}/rating-invite`, { method: 'POST' }),
+    onSuccess: (r) => void Linking.openURL(r.whatsappUrl),
   });
   const withdraw = useMutation({
     mutationFn: (stayId: string) => api(`/stays/${stayId}/notice/withdraw`, { method: 'POST' }),
@@ -169,6 +174,7 @@ export default function TenantProfileScreen() {
           </Section>
 
           {withdraw.error ? <ErrorBanner message={errorMessage(t, withdraw.error)} /> : null}
+          {askRating.error ? <ErrorBanner message={errorMessage(t, askRating.error)} /> : null}
           <Section title={t('tenant.actions')}>
             <ListGroup>
               <ListItem icon={IndianRupee} tone="brand" title={t('collect.button')} onPress={() => router.push({ pathname: '/collect', params: { stayId: stay.id } })} />
@@ -190,6 +196,7 @@ export default function TenantProfileScreen() {
                   onPress={() => void sendReminder(stay.id, 'GUARDIAN').then(() => qc.invalidateQueries({ queryKey: tenantKeys.all(orgId) }))}
                 />
               ) : null}
+              <ListItem icon={Star} tone="notice" title={t('tenant.askRating')} subtitle={t('tenant.askRatingHint')} onPress={() => askRating.mutate(stay.id)} />
               <ListItem icon={Plus} tone="ink" title={t('tenant.addCharge')} onPress={() => router.push({ pathname: '/add-charge', params: { stayId: stay.id } })} />
               <ListItem icon={ArrowLeftRight} tone="info" title={t('tenant.transfer')} onPress={() => router.push({ pathname: '/stay/[id]/transfer', params: { id: stay.id } })} />
               <ListItem icon={TrendingUp} tone="ink" title={t('tenant.changeRent')} onPress={() => router.push({ pathname: '/stay/[id]/rent', params: { id: stay.id } })} />
@@ -255,6 +262,15 @@ export default function TenantProfileScreen() {
           <ListItem title={tenant.altPhone ?? '—'} subtitle={t('tenant.altPhone')} last />
         </ListGroup>
       </Section>
+
+      {!stay && history.length > 0 ? (
+        <View className="mb-6">
+          {askRating.error ? <ErrorBanner message={errorMessage(t, askRating.error)} /> : null}
+          <ListGroup>
+            <ListItem icon={Star} tone="notice" title={t('tenant.askRating')} subtitle={t('tenant.askRatingPast', { pg: history[0]!.property.name })} onPress={() => askRating.mutate(history[0]!.id)} last />
+          </ListGroup>
+        </View>
+      ) : null}
 
       {history.length > 0 ? (
         <Section title={t('tenant.history')}>

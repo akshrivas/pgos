@@ -306,3 +306,46 @@ ol.steps { margin: 14px 0 0; padding-left: 20px; color: var(--soft); display: gr
 @media (max-width: 640px) { .header nav .link.keep { display: inline-flex; padding: 8px 4px; } .header nav .btn-ghost { padding: 0 12px; font-size: 14px; } }
 .header .logo, .header nav .btn { white-space: nowrap; }
 @media (max-width: 640px) { .student-chip .nm { display: none; } }
+
+/* Ratings */
+.chip-rating { background: var(--accent-soft); color: #7a4a00; font-weight: 700; }
+.chip-rating-count { font-weight: 500; color: #9a6a20; }
+.stars { position: relative; display: inline-block; line-height: 1; letter-spacing: 2px; white-space: nowrap; }
+.stars-empty { color: var(--line-strong); }
+.stars-full { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--accent); }
+.rating-head { display: flex; gap: 16px; align-items: center; }
+.rating-big { font-family: var(--display); font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.rating-note { font-size: 13px; color: var(--muted) !important; margin-top: 6px !important; }
+.rating-bars { display: grid; gap: 10px; margin-top: 18px; }
+.rating-bar { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 32px; gap: 12px; align-items: center; font-size: 14px; color: var(--soft); }
+.rating-bar .bar { height: 8px; border-radius: 99px; background: var(--sunken); overflow: hidden; }
+.rating-bar .bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.rating-bar b { text-align: right; color: var(--ink); }
+.reviews { display: grid; gap: 12px; margin-top: 20px; }
+.review { border-top: 1px solid var(--line); padding-top: 12px; }
+.review-top { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.owner-reply { background: var(--sunken); border-radius: 12px; padding: 10px 12px; margin-top: 8px; font-size: 14px; }
+.owner-reply b { font-size: 13px; }
+.rate-page { max-width: 640px; padding-top: 24px; padding-bottom: 48px; }
+.rate-page h1 { font-size: 26px; }
+.rate-page .eyebrow { font-size: 13px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.rate-form { display: grid; gap: 4px; margin-top: 18px; }
+.rate-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.rate-row b { display: block; }
+.rate-row span { font-size: 13px; color: var(--muted); }
+.star-input { display: flex; align-items: center; gap: 2px; }
+.star-input button { background: none; border: 0; padding: 4px; font-size: 30px; line-height: 1; color: var(--line-strong); cursor: pointer; min-width: 40px; min-height: 40px; }
+.star-input button.on { color: var(--accent); }
+.star-input .star-word { width: 70px; font-size: 13px; color: var(--muted); margin-left: 4px; }
+.rate-form .field { margin-top: 14px; }
+.rate-form textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; font: inherit; font-weight: 400; color: var(--ink); resize: vertical; }
+.rate-form .btn { margin-top: 12px; }
+.rate-form .btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+.rate-privacy { font-size: 13px; color: var(--muted) !important; margin-top: 6px !important; }
+.rate-done h2 { font-size: 22px; margin-bottom: 6px; }
+@media (max-width: 520px) {
+  .rate-row { padding: 14px 0; }
+  .star-input button { font-size: 28px; min-width: 38px; }
+  .star-input .star-word { display: none; }
+  .rating-bar { grid-template-columns: 1fr 1fr 28px; }
+}

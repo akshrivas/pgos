@@ -22,7 +22,19 @@ interface Summary {
   students7d: number;
 }
 
-type Kind = 'listings' | 'partners';
+type Kind = 'listings' | 'partners' | 'ratings';
+
+interface AdminRating {
+  id: string;
+  overall: number;
+  comment: string;
+  month: string;
+  ownerReply: string | null;
+  propertyName: string;
+  city: string;
+  hidden: boolean;
+  hiddenNote: string | null;
+}
 const STATUSES: ReviewStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'];
 
 /** Platform admin (Marketplace FSD §11): approve, reject, suspend and verify PG listings and partners. */
@@ -36,7 +48,8 @@ export default function Admin() {
   const summary = useQuery({ queryKey: ['platform', 'summary'], queryFn: () => api<Summary>('/admin/summary') });
   const listings = useQuery({ queryKey: ['platform', 'listings', filter], queryFn: () => api<AdminListing[]>(`/admin/listings?status=${filter}`), enabled: kind === 'listings' });
   const partners = useQuery({ queryKey: ['platform', 'partners', filter], queryFn: () => api<PartnerFull[]>(`/admin/partners?status=${filter}`), enabled: kind === 'partners' });
-  const q = kind === 'listings' ? listings : partners;
+  const ratings = useQuery({ queryKey: ['platform', 'ratings'], queryFn: () => api<AdminRating[]>('/admin/ratings'), enabled: kind === 'ratings' });
+  const q = kind === 'listings' ? listings : kind === 'partners' ? partners : ratings;
   const s = summary.data;
 
   return (
@@ -77,17 +90,26 @@ export default function Admin() {
         options={[
           { value: 'listings' as const, label: t('admin.tabListings') },
           { value: 'partners' as const, label: t('admin.tabPartners') },
+          { value: 'ratings' as const, label: t('admin.tabRatings') },
         ]}
         value={kind}
         onChange={setKind}
       />
-      <View className="mt-3">
-        <Choice options={STATUSES.map((v) => ({ value: v, label: t(`admin.status.${v}`) }))} value={filter} onChange={setFilter} />
-      </View>
+      {kind !== 'ratings' ? (
+        <View className="mt-3">
+          <Choice options={STATUSES.map((v) => ({ value: v, label: t(`admin.status.${v}`) }))} value={filter} onChange={setFilter} />
+        </View>
+      ) : null}
       <View className="mt-4">
         {q.error ? <ErrorBanner message={errorMessage(t, q.error)} /> : null}
         {q.isLoading ? (
           <Loading />
+        ) : kind === 'ratings' ? (
+          (ratings.data ?? []).length === 0 ? (
+            <EmptyState icon={Inbox} title={t('admin.noRatings')} hint={t('admin.noRatingsHint')} />
+          ) : (
+            ratings.data!.map((r) => <RatingModCard key={r.id} r={r} />)
+          )
         ) : kind === 'listings' ? (
           (listings.data ?? []).length === 0 ? (
             <EmptyState icon={Inbox} title={t('admin.emptyQueue')} hint={t('admin.emptyQueueHint')} />
@@ -198,6 +220,51 @@ function ReviewCard(props: { kind: Kind; id: string; status: ReviewStatus; note:
           </View>
         ) : null}
       </View>
+    </Card>
+  );
+}
+
+/** A resident's comment, newest first. Hiding needs a note; the owner sees the note in the app. */
+function RatingModCard({ r }: { r: AdminRating }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [note, setNote] = useState('');
+  const act = useMutation({
+    mutationFn: (hide: boolean) => api(`/admin/ratings/${r.id}/${hide ? 'hide' : 'show'}`, { method: 'POST', body: hide ? { note: note.trim() } : {} }),
+    onSuccess: () => {
+      setNote('');
+      void qc.invalidateQueries({ queryKey: ['platform', 'ratings'] });
+    },
+  });
+  const issues = (act.error as { details?: unknown } | null)?.details;
+  const fieldErr = Array.isArray(issues) ? fieldError(t, (issues as { path: string; message: string }[]).find((i) => i.path === 'note')?.message) : undefined;
+  return (
+    <Card className="mb-3">
+      <View className="flex-row items-start">
+        <View className="flex-1 pr-2">
+          <T w="semibold" className="text-[16px]">
+            {r.propertyName}
+          </T>
+          <T className="mt-0.5 text-[13px] text-ink-muted">
+            {r.city} · ★ {r.overall.toFixed(1)} · {r.month}
+          </T>
+        </View>
+        {r.hidden ? <Pill tone="blocked" label={t('ratings.hidden')} /> : null}
+      </View>
+      <T className="mt-3 text-[14px] text-ink-soft">“{r.comment}”</T>
+      {r.ownerReply ? <T className="mt-2 text-xs text-ink-muted">{t('admin.ownerReply', { reply: r.ownerReply })}</T> : null}
+      {r.hiddenNote ? <T className="mt-2 text-xs text-ink-soft">{t('admin.lastNote', { note: r.hiddenNote })}</T> : null}
+      {act.error && !fieldErr ? <ErrorBanner message={errorMessage(t, act.error)} /> : null}
+      {r.hidden ? (
+        <View className="mt-3">
+          <Button size="md" variant="secondary" icon={Check} title={t('admin.showRating')} loading={act.isPending} onPress={() => act.mutate(false)} />
+        </View>
+      ) : (
+        <View className="mt-3">
+          <Field label={t('admin.note')} value={note} onChangeText={setNote} placeholder={t('admin.hideNotePh')} error={fieldErr} />
+          <Button size="md" variant="secondary" icon={X} title={t('admin.hideRating')} loading={act.isPending} onPress={() => act.mutate(true)} />
+        </View>
+      )}
     </Card>
   );
 }

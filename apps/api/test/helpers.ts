@@ -33,7 +33,7 @@ export async function createTestApp(override: (b: TestingModuleBuilder) => Testi
 const TABLES = [
   'laundry_idempotency_keys', 'laundry_settings', 'laundry_payments', 'laundry_charges', 'laundry_orders', 'laundry_customers', 'laundry_plans', 'laundry_services',
   'mess_idempotency_keys', 'mess_settings', 'mess_menus', 'mess_payments', 'mess_charges', 'mess_punches', 'mess_leaves', 'mess_members', 'mess_plans',
-  'student_sessions', 'partner_enquiries', 'partners', 'platform_audit', 'enquiries', 'property_listings', 'attendance_marks', 'audit_log', 'idempotency_keys', 'message_log', 'payment_allocations', 'deposit_entries', 'payments',
+  'student_sessions', 'partner_enquiries', 'partners', 'platform_audit', 'enquiries', 'property_ratings', 'property_listings', 'attendance_marks', 'audit_log', 'idempotency_keys', 'message_log', 'payment_allocations', 'deposit_entries', 'payments',
   'charges', 'stay_allocations', 'stays', 'tenants', 'expenses', 'receipt_counters', 'beds', 'rooms',
   'properties', 'invites', 'memberships', 'organizations', 'auth_sessions', 'otp_challenges', 'users', 'students',
 ];
