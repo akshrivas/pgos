@@ -10,6 +10,8 @@ export const SITE = {
   ownerApp: (process.env.NEXT_PUBLIC_OWNER_APP_URL ?? 'https://pgos-virid.vercel.app').replace(/\/$/, ''),
   /** Demo site: sample PGs. A banner says so, and WhatsApp never opens a chat with a listed number. */
   demo: process.env.NEXT_PUBLIC_DEMO === 'true',
+  /** The sample-data banner; NEXT_PUBLIC_DEMO_BANNER=false hides it while keeping the demo safeguards. */
+  demoBanner: process.env.NEXT_PUBLIC_DEMO === 'true' && process.env.NEXT_PUBLIC_DEMO_BANNER !== 'false',
 };
 
 /** In demo mode, WhatsApp opens the share sheet with the message instead of a chat with a sample (possibly real) number. */

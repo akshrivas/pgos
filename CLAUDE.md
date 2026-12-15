@@ -153,7 +153,7 @@ live data until a separate preview database is set up.
 - Demo data: `scripts/seed-demo.mjs` (API_URL=…) creates 8 sample Kota PGs with published listings,
   owner logins 9000010001–9000010008, repeat-safe. It refuses to run unless the API returns a demo OTP.
   The website's `NEXT_PUBLIC_DEMO=true` shows a sample-data banner and WhatsApp never opens a chat
-  with a listed number.
+  with a listed number. `NEXT_PUBLIC_DEMO_BANNER=false` hides the banner but keeps that WhatsApp guard (dev site).
 - Partners (mess, tiffin, laundry, library, transport, essentials) and the platform admin are
   platform-level, not org data: `partners`, `partner_enquiries`, `platform_audit` have no org_id and
   no RLS, and are reached with `prisma.asSystem` plus an explicit check (a partner's login phone must

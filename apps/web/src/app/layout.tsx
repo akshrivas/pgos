@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </nav>
           </div>
         </header>
-        {SITE.demo ? (
+        {SITE.demoBanner ? (
           <div className="demo-bar" role="note">
             Demo site: these PGs are sample data to show how {SITE.brand} works. They are not real places.
           </div>
