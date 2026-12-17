@@ -101,7 +101,7 @@ export function studentLinkText(lang: 'en' | 'hi', v: { name: string; business: 
  * recorded only when the owner or partner enters it; this just saves the student typing.
  */
 export function upiPayUrl(v: { upiId: string; payeeName: string; amountPaise: number; note: string }): string {
-  const q = new URLSearchParams({ pa: v.upiId, pn: v.payeeName, cu: 'INR', tn: v.note.slice(0, 50) });
-  if (v.amountPaise > 0) q.set('am', (v.amountPaise / 100).toFixed(2));
-  return `upi://pay?${q.toString()}`;
+  const parts: [string, string][] = [['pa', v.upiId], ['pn', v.payeeName], ['cu', 'INR'], ['tn', v.note.slice(0, 50)]];
+  if (v.amountPaise > 0) parts.push(['am', (v.amountPaise / 100).toFixed(2)]);
+  return `upi://pay?${parts.map(([k, x]) => `${k}=${encodeURIComponent(x)}`).join('&')}`;
 }
