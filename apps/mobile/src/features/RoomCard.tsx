@@ -1,8 +1,10 @@
 import { formatINR, type BedOccupancy } from '@pgos/shared';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
+import { Pencil } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import type { GridRoom } from '../lib/types';
+import { useIsOwner } from '../state/auth';
 import { Card, colors, Num, Pill, T, tap, type PillTone } from '../ui';
 
 const TONE: Record<BedOccupancy, PillTone> = { OCCUPIED: 'occupied', VACANT: 'vacant', NOTICE: 'notice', BLOCKED: 'blocked' };
@@ -23,6 +25,7 @@ const BG: Record<BedOccupancy, string> = {
 /** Tap an occupied bed for the tenant profile, a vacant one to check someone in. */
 export function RoomCard({ room, propertyId }: { room: GridRoom; propertyId?: string }) {
   const { t } = useTranslation();
+  const isOwner = useIsOwner();
   const filled = room.beds.filter((b) => b.occupancy === 'OCCUPIED' || b.occupancy === 'NOTICE').length;
   const rent = room.billingMode === 'ROOM' ? room.roomRentPaise : room.beds[0]?.bedRentPaise;
   const full = filled === room.beds.length;
@@ -31,6 +34,20 @@ export function RoomCard({ room, propertyId }: { room: GridRoom; propertyId?: st
       <View className="mb-3 flex-row items-center justify-between">
         <View className="flex-row items-center">
           <Num className="text-xl">{room.number}</Num>
+          {isOwner && propertyId ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('setup.editRoom', { number: room.number })}
+              onPress={() => {
+                tap();
+                router.push({ pathname: '/room/[id]', params: { id: room.id, propertyId } });
+              }}
+              hitSlop={8}
+              className="ml-2 h-8 w-8 items-center justify-center rounded-full bg-surface-sunken"
+            >
+              <Pencil size={14} color={colors.ink.soft} />
+            </Pressable>
+          ) : null}
           {room.floorLabel ? (
             <View className="ml-2">
               <Pill caps={false} label={t('rooms.floorN', { floor: room.floorLabel })} />

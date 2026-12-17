@@ -122,6 +122,10 @@ export const roomBulkCreateSchema = z
   });
 export type RoomBulkCreateInput = z.infer<typeof roomBulkCreateSchema>;
 
+/** Simple room setup: several groups saved together (all or nothing). */
+export const roomGroupsCreateSchema = z.object({ groups: z.array(roomBulkCreateSchema).min(1).max(20) });
+export type RoomGroupsCreateInput = z.infer<typeof roomGroupsCreateSchema>;
+
 export const roomUpdateSchema = z.object({
   number: z.string().trim().min(1).max(10).optional(),
   sharing: z.number().int().min(1).max(6).optional(),
@@ -130,6 +134,8 @@ export const roomUpdateSchema = z.object({
   floorLabel: z.string().trim().max(30).nullable().optional(),
   buildingLabel: z.string().trim().max(30).nullable().optional(),
   amenities: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+  /** BED billing: new rent for every bed in the room (new stays only; current tenants keep theirs). */
+  bedRentPaise: positivePaiseSchema.optional(),
 });
 export type RoomUpdateInput = z.infer<typeof roomUpdateSchema>;
 

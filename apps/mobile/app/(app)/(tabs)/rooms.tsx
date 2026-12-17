@@ -42,7 +42,7 @@ export default function Rooms() {
         <EmptyState
           icon={BedDouble}
           title={t('rooms.empty')}
-          hint={t('onboarding.roomsHint')}
+          hint={t('setup.hint')}
           action={isOwner ? t('rooms.emptyAction') : undefined}
           onAction={() => router.push('/add-rooms')}
         />

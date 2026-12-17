@@ -241,15 +241,18 @@ export function Field({
   error,
   hint,
   prefix,
+  hideLabel = false,
   ...input
-}: TextInputProps & { label: string; error?: string; hint?: string; prefix?: string }) {
+}: TextInputProps & { label: string; error?: string; hint?: string; prefix?: string; hideLabel?: boolean }) {
   const [focused, setFocused] = useState(false);
   const border = error ? 'border-blocked' : focused ? 'border-ink' : 'border-line-strong';
   return (
     <View className="mb-4">
-      <T w="medium" className="mb-1.5 text-[13px] text-ink-soft">
-        {label}
-      </T>
+      {hideLabel ? null : (
+        <T w="medium" className="mb-1.5 text-[13px] text-ink-soft">
+          {label}
+        </T>
+      )}
       <View className={`min-h-[52px] flex-row items-center rounded-xl border bg-surface px-4 ${border}`}>
         {prefix ? (
           <View className="mr-3 border-r border-line pr-3">

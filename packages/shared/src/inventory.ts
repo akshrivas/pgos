@@ -25,6 +25,34 @@ export function expandRoomRange(from: string, to: string): string[] {
   return out;
 }
 
+/** The room number after the highest plain-number room ("101", "112" → "113"); `fallback` when there is none. */
+export function nextRoomNumber(existing: readonly string[], fallback = '101'): string {
+  let max = 0;
+  for (const n of existing) if (/^\d+$/.test(n.trim())) max = Math.max(max, Number(n));
+  return max > 0 ? String(max + 1) : fallback;
+}
+
+/**
+ * Simple room setup: groups of rooms numbered one after another. `groups[i].start` restarts the
+ * numbering at that group ("201" for the second floor); otherwise it continues from the group
+ * before. [{count: 10}, {count: 2}] from "101" → 101–110, 111–112. Keeps prefixes and zero padding.
+ */
+export function numberRoomGroups(firstNumber: string, groups: readonly { count: number; start?: string }[]): { from: string; to: string }[] {
+  let cursor = firstNumber.trim();
+  return groups.map((g) => {
+    const start = g.start?.trim() || cursor;
+    const m = /^(.*?)(\d+)$/.exec(start);
+    if (!m) throw new RangeError('Room numbers must end in digits');
+    const [, prefix, digits] = m as unknown as [string, string, string];
+    if (!Number.isInteger(g.count) || g.count < 1 || g.count > MAX_ROOMS_PER_BULK) throw new RangeError(`1–${MAX_ROOMS_PER_BULK} rooms per group`);
+    const width = digits.startsWith('0') ? digits.length : 0;
+    const fmt = (n: number) => `${prefix}${String(n).padStart(width, '0')}`;
+    const end = Number(digits) + g.count - 1;
+    cursor = fmt(end + 1);
+    return { from: fmt(Number(digits)), to: fmt(end) };
+  });
+}
+
 /** Bed labels A, B, C… for a sharing count (1–6). */
 export function bedLabels(sharing: number): string[] {
   if (!Number.isInteger(sharing) || sharing < 1 || sharing > 6) throw new RangeError('Sharing must be 1–6');

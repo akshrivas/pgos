@@ -194,3 +194,23 @@ describe('Public listings', () => {
     expect(freeRich).toBeGreaterThan(freeBare);
   });
 });
+
+describe('FR-2.2 simple room setup numbering', () => {
+  it('numbers groups one after another and continues after existing rooms', async () => {
+    const { numberRoomGroups, nextRoomNumber } = await import('../src/inventory');
+    expect(numberRoomGroups('101', [{ count: 10 }, { count: 2 }])).toEqual([
+      { from: '101', to: '110' },
+      { from: '111', to: '112' },
+    ]);
+    expect(numberRoomGroups('101', [{ count: 3 }, { count: 2, start: '201' }, { count: 1 }])).toEqual([
+      { from: '101', to: '103' },
+      { from: '201', to: '202' },
+      { from: '203', to: '203' },
+    ]);
+    expect(numberRoomGroups('G01', [{ count: 2 }])).toEqual([{ from: 'G01', to: 'G02' }]);
+    expect(() => numberRoomGroups('A', [{ count: 1 }])).toThrow(RangeError);
+    expect(() => numberRoomGroups('101', [{ count: 0 }])).toThrow(RangeError);
+    expect(nextRoomNumber([])).toBe('101');
+    expect(nextRoomNumber(['101', '112', 'G1'])).toBe('113');
+  });
+});

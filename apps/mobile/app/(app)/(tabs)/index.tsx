@@ -9,6 +9,7 @@ import { PropertySwitcher } from '../../../src/features/PropertySwitcher';
 import { useDashboard, useRoomGrid, useSelectedProperty } from '../../../src/features/queries';
 import { RoomCard } from '../../../src/features/RoomCard';
 import { vacancyShareUrl } from '../../../src/features/vacancy';
+import { WebsiteSetupCard } from '../../../src/features/WebsiteSetupCard';
 import { errorMessage } from '../../../src/lib/errors';
 import { useAuth, useIsOwner } from '../../../src/state/auth';
 import { Avatar, Card, colors, EmptyState, ErrorBanner, IconTile, Loading, Num, Pill, ProgressBar, Screen, Section, Stat, T, tap, type Tone } from '../../../src/ui';
@@ -137,6 +138,8 @@ export default function Today() {
           </View>
         ) : null}
       </LinearGradient>
+
+      {isOwner && !isAll && property && grid.data ? <WebsiteSetupCard propertyId={property.id} hasRooms={grid.data.rooms.length > 0} /> : null}
 
       <Section title={t('today.quickActions')}>
         <View className="flex-row gap-2.5">

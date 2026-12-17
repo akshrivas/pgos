@@ -8,6 +8,7 @@ import {
   type BedOccupancy,
   type BedUpdateInput,
   type RoomBulkCreateInput,
+  type RoomGroupsCreateInput,
   type RoomUpdateInput,
   type StayStatus,
 } from '@pgos/shared';
@@ -78,6 +79,16 @@ export class RoomsService {
       after: { propertyId, numbers, sharing: input.sharing, billingMode: input.billingMode, rentPaise: input.rentPaise },
     });
     return { created: created.length, beds: created.length * labels.length, numbers };
+  }
+
+  /** Simple room setup: several groups in one transaction, so a clash saves nothing. */
+  createGroups(ctx: OrgContext, propertyId: string, input: RoomGroupsCreateInput) {
+    assertPropertyAccess(ctx, propertyId);
+    return this.prisma.withOrg(ctx.orgId, async (tx) => {
+      let created = 0;
+      for (const g of input.groups) created += (await this.bulkCreateInTx(tx, ctx, propertyId, g)).created;
+      return { created };
+    });
   }
 
   bulkCreate(ctx: OrgContext, propertyId: string, input: RoomBulkCreateInput) {
@@ -152,10 +163,17 @@ export class RoomsService {
           if (used > 0) throw new ApiError('BED_NOT_VACANT', 'Beds with tenant history cannot be removed; block them instead');
           await tx.bed.deleteMany({ where: { id: { in: toRemove.map((b) => b.id) } } });
         }
-        const rent = room.beds[0]?.bedRentPaise ?? 0n;
+        const rent = input.bedRentPaise !== undefined ? fromPaise(input.bedRentPaise) : (room.beds[0]?.bedRentPaise ?? 0n);
         if (toAdd.length) {
           await tx.bed.createMany({ data: toAdd.map((label) => ({ orgId: ctx.orgId, roomId, label, bedRentPaise: rent })) });
         }
+      }
+
+      if (input.bedRentPaise !== undefined && billingMode === 'BED') {
+        await tx.bed.updateMany({ where: { roomId }, data: { bedRentPaise: fromPaise(input.bedRentPaise) } });
+      }
+      if (input.billingMode === 'ROOM' && room.billingMode !== 'ROOM') {
+        await tx.bed.updateMany({ where: { roomId }, data: { bedRentPaise: 0n } });
       }
 
       const after = await tx.room.update({

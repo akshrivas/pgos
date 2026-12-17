@@ -5,12 +5,14 @@ import {
   propertySettingsPatchSchema,
   propertyUpdateSchema,
   roomBulkCreateSchema,
+  roomGroupsCreateSchema,
   roomUpdateSchema,
   type BedUpdateInput,
   type PropertyCreateInput,
   type PropertySettings,
   type PropertyUpdateInput,
   type RoomBulkCreateInput,
+  type RoomGroupsCreateInput,
   type RoomUpdateInput,
 } from '@pgos/shared';
 import { z } from 'zod';
@@ -78,6 +80,12 @@ export class PropertiesController {
   @Post('properties/:id/rooms/bulk')
   bulk(@Org() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(roomBulkCreateSchema)) body: RoomBulkCreateInput) {
     return this.rooms.bulkCreate(ctx, id, body);
+  }
+
+  @Can('property.manage')
+  @Post('properties/:id/rooms/groups')
+  groups(@Org() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(roomGroupsCreateSchema)) body: RoomGroupsCreateInput) {
+    return this.rooms.createGroups(ctx, id, body);
   }
 
   @Can('property.manage')

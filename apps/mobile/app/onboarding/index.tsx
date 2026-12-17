@@ -1,16 +1,16 @@
 import { GENDER_TYPES, upiIdSchema, type GenderType, type Language, type RoomBulkCreateInput } from '@pgos/shared';
 import { useMutation } from '@tanstack/react-query';
-import { ArrowLeft, Check, Plus, Trash2 } from 'lucide-react-native';
+import { ArrowLeft, Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
-import { emptyRange, RoomRangeForm, toBulkInput, type RoomRangeDraft } from '../../src/features/RoomRangeForm';
+import { View } from 'react-native';
+import { emptyGroup, planGroups, RoomSetup, type RoomGroupDraft } from '../../src/features/RoomSetup';
 import { HINDI_ENABLED, setLanguage } from '../../src/i18n';
 import { api } from '../../src/lib/api';
 import { useDraft } from '../../src/lib/draft';
 import { errorMessage, fieldError } from '../../src/lib/errors';
 import { useAuth } from '../../src/state/auth';
-import { Button, Card, Choice, colors, ErrorBanner, Field, IconButton, Screen, T } from '../../src/ui';
+import { Button, Choice, ErrorBanner, Field, IconButton, Screen, T } from '../../src/ui';
 
 interface Draft {
   step: 1 | 2 | 3;
@@ -22,7 +22,7 @@ interface Draft {
   city: string;
   genderType: GenderType;
   upiId: string;
-  ranges: RoomRangeDraft[];
+  groups: RoomGroupDraft[];
 }
 
 function Steps({ step }: { step: number }) {
@@ -64,10 +64,11 @@ export default function Onboarding() {
     city: '',
     genderType: 'BOYS',
     upiId: '',
-    ranges: [emptyRange()],
+    groups: [emptyGroup()],
   });
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
-  const [rangeErrors, setRangeErrors] = useState<Partial<Record<keyof RoomRangeDraft, string>>[]>([]);
+  const [showRoomErrors, setShowRoomErrors] = useState(false);
+  const groups = draft.groups ?? [emptyGroup()];
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const tr = (code: string | undefined) => fieldError(t, code);
 
@@ -112,9 +113,9 @@ export default function Onboarding() {
 
   const finish = (withRooms: boolean) => {
     if (!withRooms) return submit.mutate([]);
-    const results = draft.ranges.map(toBulkInput);
-    setRangeErrors(results.map((r) => r.errors));
-    if (results.every((r) => r.value)) submit.mutate(results.map((r) => r.value!));
+    const plan = planGroups(groups, '101');
+    setShowRoomErrors(true);
+    if (plan.inputs) submit.mutate(plan.inputs);
   };
 
   const back = draft.step > 1 ? () => set('step', (draft.step - 1) as 1 | 2) : null;
@@ -178,29 +179,10 @@ export default function Onboarding() {
 
       {draft.step === 3 ? (
         <>
-          <Heading step={3} title={t('onboarding.roomsTitle')} hint={t('onboarding.roomsHint')} />
+          <Heading step={3} title={t('onboarding.roomsTitle')} hint={t('setup.hint')} />
           {submit.error ? <ErrorBanner message={errorMessage(t, submit.error)} /> : null}
-          {draft.ranges.map((range, i) => (
-            <Card key={i} className="mb-3">
-              {draft.ranges.length > 1 ? (
-                <Pressable
-                  accessibilityLabel={t('common.remove')}
-                  onPress={() => set('ranges', draft.ranges.filter((_, j) => j !== i))}
-                  className="absolute right-3 top-3 z-10 h-9 w-9 items-center justify-center rounded-full bg-blocked-bg"
-                >
-                  <Trash2 size={16} color={colors.blocked.DEFAULT} />
-                </Pressable>
-              ) : null}
-              <RoomRangeForm
-                value={range}
-                errors={rangeErrors[i]}
-                translateError={tr}
-                onChange={(r) => set('ranges', draft.ranges.map((x, j) => (j === i ? r : x)))}
-              />
-            </Card>
-          ))}
-          <Button variant="secondary" icon={Plus} title={t('onboarding.addRange')} onPress={() => set('ranges', [...draft.ranges, emptyRange()])} />
-          <View className="mt-6">
+          <RoomSetup groups={groups} onChange={(g) => set('groups', g)} firstNumber="101" showErrors={showRoomErrors} />
+          <View className="mt-2">
             <Button variant="brand" icon={Check} title={t('onboarding.finish')} onPress={() => finish(true)} loading={submit.isPending} />
             <Button variant="ghost" title={t('onboarding.skipRooms')} onPress={() => finish(false)} disabled={submit.isPending} />
           </View>

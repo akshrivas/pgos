@@ -224,3 +224,8 @@ live data until a separate preview database is set up.
   staff can also record "who referred them" by hand. Only the Owner rewards (`charge.discount`): a DISCOUNT charge on the
   referrer's open stay (ledger stays append-only) and status REWARDED; or declines with a note. No self-referral (same
   tenant or phone), one referral per referred stay.
+- Simple room setup (onboarding step 3 and Add rooms): "how many rooms, beds in each (bed tiles), rent"; groups for a different bed
+  count. Numbers come from `numberRoomGroups` (continue after `nextRoomNumber` of existing rooms); "More options" sets AC /
+  attached bath, floor, first number, whole-room rent. Add rooms posts all groups to `POST /properties/:id/rooms/groups` (one
+  transaction). Owners edit a room (pencil on the room card, `app/(app)/room/[id].tsx`): `PATCH /rooms/:id` takes `bedRentPaise`
+  to re-price every bed (new stays only). Home shows `WebsiteSetupCard` (rooms → page published → team approval) until the PG is live.

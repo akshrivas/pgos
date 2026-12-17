@@ -167,6 +167,13 @@ export default function ListingScreen() {
       </Section>
 
       <Button variant="brand" icon={Check} title={t('listing.publish')} onPress={() => save.mutate(true)} loading={save.isPending && save.variables === true} />
+      {save.isSuccess && save.variables === true ? (
+        <View className="mb-2 mt-1 rounded-xl bg-brand-soft p-3">
+          <T w="medium" className="text-[13px] text-brand-dark">
+            {q.data.reviewStatus === 'APPROVED' ? t('listing.reviewHint.APPROVED') : t('listing.sentForReview')}
+          </T>
+        </View>
+      ) : null}
       <Button variant="ghost" title={q.data.published ? t('listing.unpublish') : t('listing.saveDraft')} onPress={() => save.mutate(false)} loading={save.isPending && save.variables === false} />
     </Screen>
   );

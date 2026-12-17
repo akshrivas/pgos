@@ -59,6 +59,56 @@ describe('FR-1.2 / FR-1.3 onboarding and FR-2 inventory', () => {
     expect(res.body).toMatchObject({ code: 'ROOM_EXISTS', details: { numbers: ['103'] } });
   });
 
+  it('FR-2.2 simple setup saves several room groups together, or none on a clash', async () => {
+    const owner = await signUpOwner(t, '9876543210');
+    const url = `/v1/properties/${owner.propertyId}/rooms/groups`;
+    const ok = await t
+      .http()
+      .post(url)
+      .set(bearer(owner.token))
+      .send({
+        groups: [
+          { from: '101', to: '110', sharing: 2, billingMode: 'BED', rentPaise: 700000 },
+          { from: '111', to: '112', sharing: 3, billingMode: 'BED', rentPaise: 600000, amenities: ['AC'] },
+        ],
+      })
+      .expect(201);
+    expect(ok.body).toEqual({ created: 12 });
+    const clash = await t
+      .http()
+      .post(url)
+      .set(bearer(owner.token))
+      .send({
+        groups: [
+          { from: '201', to: '202', sharing: 1, billingMode: 'BED', rentPaise: 900000 },
+          { from: '112', to: '113', sharing: 1, billingMode: 'BED', rentPaise: 900000 },
+        ],
+      })
+      .expect(409);
+    expect(clash.body).toMatchObject({ code: 'ROOM_EXISTS', details: { numbers: ['112'] } });
+    const grid = await t.http().get(`/v1/properties/${owner.propertyId}/rooms`).set(bearer(owner.token)).expect(200);
+    expect(grid.body.rooms).toHaveLength(12);
+    expect(grid.body.occupancy.totalBeds).toBe(26);
+  });
+
+  it('FR-2.3 a room edit can set the rent of every bed (new stays only)', async () => {
+    const owner = await signUpOwner(t, '9876543210', { rooms: [{ from: '101', to: '101', sharing: 2, billingMode: 'BED', rentPaise: 500000 }] });
+    const grid = await t.http().get(`/v1/properties/${owner.propertyId}/rooms`).set(bearer(owner.token)).expect(200);
+    const room = grid.body.rooms[0];
+    const updated = await t
+      .http()
+      .patch(`/v1/rooms/${room.id}`)
+      .set(bearer(owner.token))
+      .send({ sharing: 3, bedRentPaise: 650000, floorLabel: '1st', amenities: ['AC'] })
+      .expect(200);
+    expect(updated.body.beds.map((b: { label: string; bedRentPaise: number }) => [b.label, b.bedRentPaise])).toEqual([
+      ['A', 650000],
+      ['B', 650000],
+      ['C', 650000],
+    ]);
+    expect(updated.body).toMatchObject({ floorLabel: '1st', amenities: ['AC'], sharing: 3 });
+  });
+
   it('FR-2.3 edits sharing and blocks a bed for repair', async () => {
     const owner = await signUpOwner(t, '9876543210', { rooms: [{ from: '101', to: '101', sharing: 2, billingMode: 'BED', rentPaise: 500000 }] });
     const grid = await t.http().get(`/v1/properties/${owner.propertyId}/rooms`).set(bearer(owner.token)).expect(200);
