@@ -5,6 +5,7 @@ import { CreditCard, IndianRupee, MessageCircle, Phone, RotateCcw, Undo2, UserX 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
+import { StudentLinkCard } from '../../src/features/StudentLinkCard';
 import { DateField } from '../../src/features/DateField';
 import { messKey, messPath, rupeesToPaise, type MessEntry, type MessMemberDetail, type MessPlan } from '../../src/features/mess';
 import { api } from '../../src/lib/api';
@@ -15,7 +16,7 @@ import { Avatar, Button, Card, Choice, ErrorBanner, Field, Loading, Num, Pill, S
 
 /** One member (MS-1, MS-4): what they owe, card, plan, stop, and every bill and payment. */
 export default function MessMemberScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { pid, id } = useLocalSearchParams<{ pid: string; id: string }>();
   const qc = useQueryClient();
   const key = messKey(pid, 'member', id);
@@ -166,6 +167,9 @@ export default function MessMemberScreen() {
       {m.balancePaise > 0 ? (
         <Button variant="ghost" icon={MessageCircle} title={t('mess.remind')} onPress={() => router.push({ pathname: '/platform/mess-dues', params: { pid } })} />
       ) : null}
+      <View className="mt-4">
+        <StudentLinkCard path={messPath(pid, `/members/${m.id}/student-link`)} lang={i18n.language === 'hi' ? 'hi' : 'en'} />
+      </View>
     </Screen>
   );
 }

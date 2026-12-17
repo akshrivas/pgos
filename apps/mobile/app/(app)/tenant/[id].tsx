@@ -4,6 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight, BedDouble, BellRing, CalendarX2, DoorOpen, Eye, Gift, IndianRupee, MessageCircle, Phone, Plus, RotateCcw, Star, TrendingUp, UserPlus, Users } from 'lucide-react-native';
 import { agoKey, sendReminder } from '../../../src/features/remind';
 import { OutboxBanner } from '../../../src/features/OutboxBanner';
+import { StudentLinkCard } from '../../../src/features/StudentLinkCard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
@@ -133,6 +134,8 @@ export default function TenantProfileScreen() {
           <ContactButton icon={MessageCircle} label={t('tenant.whatsapp')} onPress={() => Linking.openURL(`https://wa.me/${phoneDigits}`)} />
         </View>
       </Card>
+
+      <StudentLinkCard path={`/tenants/${tenant.id}/student-link`} />
 
       {stay ? (
         <>

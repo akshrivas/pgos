@@ -365,3 +365,37 @@ ol.steps { margin: 14px 0 0; padding-left: 20px; color: var(--soft); display: gr
 .chips-filter .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--soft); }
 .chips-filter .btn { min-height: 38px; padding: 0 16px; }
 .ref-note { background: var(--brand-soft, #e6f1ef); color: var(--brand); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+
+/* Student portal ("My Kota") and connect links */
+.connect-card { text-align: center; }
+.connect-icon { font-size: 44px; line-height: 1; margin-bottom: 8px; }
+.my { display: grid; gap: 16px; margin: 24px 0 48px; }
+.my-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.my-head .link { font-weight: 600; color: var(--brand); }
+.my-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 14px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.03); }
+.my-card-head { display: flex; gap: 12px; align-items: center; }
+.my-card-head h2 { font-size: 20px; margin: 0; }
+.my-card-head h2 a { color: inherit; }
+.my-card-head p { margin: 2px 0 0; font-size: 14px; }
+.my-ico { font-size: 28px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--brand-soft); flex: none; }
+.my-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.my-facts div { background: var(--sunken); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; }
+.my-facts span { font-size: 12px; color: var(--soft); }
+.my-facts b { font-size: 16px; }
+.due-box { border: 1px solid var(--line-strong); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
+.due-box > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.due-box b { font-size: 24px; color: #b42318; }
+.due-box .note { margin: 0; }
+.due-clear { color: var(--brand-dark); background: var(--brand-soft); border-color: transparent; font-weight: 600; }
+.my-receipts summary { cursor: pointer; font-weight: 600; color: var(--soft); }
+.my-receipts ul, .my-orders { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.my-receipts li, .my-orders li { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 8px 0; border-bottom: 1px dashed var(--line); align-items: center; }
+.my-receipts a { font-weight: 700; color: var(--brand); }
+.my-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.my-actions:empty { display: none; }
+.menu-today { background: #fff8e6; border-radius: 12px; padding: 10px 12px; }
+.menu-today p { margin: 4px 0 0; font-size: 15px; }
+.share-box { background: var(--sunken); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
+.share-box p { margin: 0; }
+.share-box input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line-strong); font: inherit; background: var(--surface); }
+.link-quiet { background: none; border: 0; padding: 0; color: var(--soft); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; justify-self: start; }

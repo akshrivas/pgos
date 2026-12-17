@@ -105,6 +105,11 @@ export function AccountPanel() {
             <p className="soft">{me.email ?? 'Demo account'}</p>
           </div>
         </div>
+        {!me.needsProfile ? (
+          <Link className="btn btn-ghost btn-block" href="/my">
+            🏠 My PG, mess and laundry →
+          </Link>
+        ) : null}
 
         {editing ? (
           <form className="form" onSubmit={save}>

@@ -5,6 +5,7 @@ import { IndianRupee, Phone, Plus, Undo2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
+import { StudentLinkCard } from '../../src/features/StudentLinkCard';
 import { laundryKey, laundryPath, type LaundryCustomerDetail, type LaundryEntry, type LaundryPlanRow } from '../../src/features/laundry';
 import { rupeesToPaise } from '../../src/features/mess';
 import { api } from '../../src/lib/api';
@@ -14,7 +15,7 @@ import { Avatar, Button, Card, Choice, ErrorBanner, Field, Loading, Num, Pill, P
 
 /** One customer (LD-1, LD-4, LD-5): what they owe, plan and kg left, orders, bills and payments. */
 export default function LaundryCustomerScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { pid, id } = useLocalSearchParams<{ pid: string; id: string }>();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: laundryKey(pid, 'customer', id), queryFn: () => api<LaundryCustomerDetail>(laundryPath(pid, `/customers/${id}`)) });
@@ -175,6 +176,9 @@ export default function LaundryCustomerScreen() {
         )}
         <T className="mt-1 text-[12px] text-ink-muted">{t('laundry.reverseHint')}</T>
       </Section>
+      <View className="mt-4">
+        <StudentLinkCard path={laundryPath(pid, `/customers/${c.id}/student-link`)} lang={i18n.language === 'hi' ? 'hi' : 'en'} />
+      </View>
     </Screen>
   );
 }

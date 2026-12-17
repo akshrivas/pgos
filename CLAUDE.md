@@ -229,3 +229,12 @@ live data until a separate preview database is set up.
   attached bath, floor, first number, whole-room rent. Add rooms posts all groups to `POST /properties/:id/rooms/groups` (one
   transaction). Owners edit a room (pencil on the room card, `app/(app)/room/[id].tsx`): `PATCH /rooms/:id` takes `bedRentPaise`
   to re-price every bed (new stays only). Home shows `WebsiteSetupCard` (rooms → page published → team approval) until the PG is live.
+- Student portal ("My Kota", website `/my`): an owner/manager (tenant profile), mess or laundry partner (member / customer
+  screen) taps "Send app link" (`POST /tenants/:id/student-link`, `/mess/:pid/members/:id/student-link`,
+  `/laundry/:pid/customers/:id/student-link`), which opens WhatsApp to that person's own number with `SITE_URL/connect/<token>`.
+  The signed-in student who opens it is connected (`student_links`, platform-level, asSystem; only the token's HMAC is stored;
+  one claim, 7 days; a new link revokes unused ones; a newer claim replaces the older connection). Never connect by phone
+  alone (a student's typed phone is unverified). The portal (`GET /public/students/me/portal`) is read-only: bed, rent, dues,
+  deposit, receipts, a `upi://pay` link for the dues, plus the student's own rating page and referral link (codes/invites are
+  created with the link's `createdBy`). Owners, partners and the student can disconnect. Phase 2 (not built): "I paid"
+  claims, mess leave by the student, notice requests, laundry pickup.

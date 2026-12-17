@@ -70,3 +70,38 @@ export interface StudentProfile {
 
 /** A student's profile is complete once they have given a mobile number. */
 export const studentNeedsProfile = (s: { phone: string | null }) => !s.phone;
+
+// ── Student portal ("My Kota") ─────────────────────────────────────────────
+
+/**
+ * A student's own records at a PG, mess/tiffin or laundry. The owner or partner shares a private
+ * link on WhatsApp (to the tenant's or member's own number); the student opens it signed in, which
+ * connects it. Typed phone numbers are never trusted to connect anything.
+ */
+export const STUDENT_LINK_KINDS = ['PG', 'MESS', 'LAUNDRY'] as const;
+export type StudentLinkKind = (typeof STUDENT_LINK_KINDS)[number];
+
+/** Days a private connect link stays valid before it is used. */
+export const STUDENT_LINK_DAYS = 7;
+
+/** POST /public/students/me/links — claim a private connect link. */
+export const studentLinkClaimSchema = z.object({ token: z.string().trim().min(20).max(100) });
+export type StudentLinkClaimInput = z.infer<typeof studentLinkClaimSchema>;
+
+/** The WhatsApp text that carries the connect link, in the tenant's or member's language. */
+export function studentLinkText(lang: 'en' | 'hi', v: { name: string; business: string; link: string }): string {
+  const first = v.name.trim().split(/\s+/)[0] ?? v.name;
+  return lang === 'hi'
+    ? `नमस्ते ${first}, ${v.business} का अपना हिसाब अब फ़ोन पर देखें: बकाया, रसीदें और बाकी सब। इस लिंक से जुड़ें (7 दिन तक): ${v.link}`
+    : `Hi ${first}, see your account with ${v.business} on your phone: dues, receipts and more. Connect with this link (valid 7 days): ${v.link}`;
+}
+
+/**
+ * upi://pay link that opens any UPI app with the payee and amount filled in. The payment itself is
+ * recorded only when the owner or partner enters it; this just saves the student typing.
+ */
+export function upiPayUrl(v: { upiId: string; payeeName: string; amountPaise: number; note: string }): string {
+  const q = new URLSearchParams({ pa: v.upiId, pn: v.payeeName, cu: 'INR', tn: v.note.slice(0, 50) });
+  if (v.amountPaise > 0) q.set('am', (v.amountPaise / 100).toFixed(2));
+  return `upi://pay?${q.toString()}`;
+}

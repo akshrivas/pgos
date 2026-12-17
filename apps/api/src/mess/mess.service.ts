@@ -292,21 +292,66 @@ export class MessService {
   }
 
   async memberDetail(userId: string, partnerId: string, id: string) {
-    return this.run(userId, partnerId, async (tx) => {
-      const date = clockToday();
+    return this.run(userId, partnerId, (tx) => this.detailIn(tx, id));
+  }
+
+  private async detailIn(tx: Tx, id: string) {
+    const date = clockToday();
+    const m = await this.member(tx, id);
+    const row = this.memberRow(m, (await this.ledgers(tx, [id], date)).get(id)!);
+    const [charges, payments] = await Promise.all([
+      tx.messCharge.findMany({ where: { memberId: id }, orderBy: { createdAt: 'desc' } }),
+      tx.messPayment.findMany({ where: { memberId: id }, orderBy: { createdAt: 'desc' } }),
+    ]);
+    const reversedC = new Set(charges.map((c) => c.reversesChargeId).filter(Boolean));
+    const reversedP = new Set(payments.map((c) => c.reversesPaymentId).filter(Boolean));
+    const entries = [
+      ...charges.map((c) => ({ type: 'CHARGE' as const, id: c.id, kind: c.kind, date: toLocalDate(c.dueDate), amountPaise: toPaise(c.amountPaise), periodStart: toLocalDate(c.periodStart), periodEnd: toLocalDate(c.periodEnd), meals: c.meals, note: c.note, reversal: !!c.reversesChargeId, reversed: reversedC.has(c.id), at: c.createdAt.toISOString() })),
+      ...payments.map((p) => ({ type: 'PAYMENT' as const, id: p.id, method: p.method, date: toLocalDate(p.paidOn), amountPaise: toPaise(p.amountPaise), receiptNo: p.receiptNo, note: p.note, reversal: !!p.reversesPaymentId, reversed: reversedP.has(p.id), at: p.createdAt.toISOString() })),
+    ].sort((a, b) => (a.at < b.at ? 1 : -1));
+    return { ...row, entries };
+  }
+
+  /** Owner check for a student connect link: the member, and the business it belongs to. */
+  async memberForLink(userId: string, partnerId: string, id: string) {
+    return this.run(userId, partnerId, async (tx, p) => {
       const m = await this.member(tx, id);
-      const row = this.memberRow(m, (await this.ledgers(tx, [id], date)).get(id)!);
-      const [charges, payments] = await Promise.all([
-        tx.messCharge.findMany({ where: { memberId: id }, orderBy: { createdAt: 'desc' } }),
-        tx.messPayment.findMany({ where: { memberId: id }, orderBy: { createdAt: 'desc' } }),
+      return { partner: { id: p.id, businessName: p.businessName }, member: { id: m.id, name: m.name, phone: m.phone } };
+    });
+  }
+
+  /**
+   * The student portal's view of one member (read-only). The caller has already checked that the
+   * signed-in student is linked to this member; RLS still limits the transaction to this partner.
+   */
+  async studentView(partnerId: string, memberId: string) {
+    const p = await this.prisma.asSystem((tx) => tx.partner.findUnique({ where: { id: partnerId } }));
+    if (!p) throw new ApiError('NOT_FOUND', 'Business not found');
+    return this.prisma.withPartner(partnerId, async (tx) => {
+      const date = clockToday();
+      const d = await this.detailIn(tx, memberId);
+      const [menu, settings] = await Promise.all([
+        tx.messMenu.findMany({ where: { date: fromLocalDate(date) } }),
+        tx.messSettings.findUnique({ where: { partnerId } }),
       ]);
-      const reversedC = new Set(charges.map((c) => c.reversesChargeId).filter(Boolean));
-      const reversedP = new Set(payments.map((c) => c.reversesPaymentId).filter(Boolean));
-      const entries = [
-        ...charges.map((c) => ({ type: 'CHARGE' as const, id: c.id, kind: c.kind, date: toLocalDate(c.dueDate), amountPaise: toPaise(c.amountPaise), periodStart: toLocalDate(c.periodStart), periodEnd: toLocalDate(c.periodEnd), meals: c.meals, note: c.note, reversal: !!c.reversesChargeId, reversed: reversedC.has(c.id), at: c.createdAt.toISOString() })),
-        ...payments.map((p) => ({ type: 'PAYMENT' as const, id: p.id, method: p.method, date: toLocalDate(p.paidOn), amountPaise: toPaise(p.amountPaise), receiptNo: p.receiptNo, note: p.note, reversal: !!p.reversesPaymentId, reversed: reversedP.has(p.id), at: p.createdAt.toISOString() })),
-      ].sort((a, b) => (a.at < b.at ? 1 : -1));
-      return { ...row, entries };
+      return {
+        business: { name: p.businessName, slug: p.slug, phone: p.contactPhone, category: p.category, upiId: settings?.upiId ?? null },
+        member: {
+          plan: { name: d.plan.name, kind: d.plan.kind, meals: d.plan.meals },
+          pricePaise: d.pricePaise,
+          startDate: d.startDate,
+          endDate: d.endDate,
+          balancePaise: d.balancePaise,
+          mealsLeft: d.mealsLeft,
+          leaveToday: d.leave,
+          leaveTomorrow: d.leaveTomorrow,
+        },
+        menuToday: MEALS.flatMap((meal) => {
+          const m = menu.find((x) => x.meal === meal);
+          return m ? [{ meal, text: m.text }] : [];
+        }),
+        payments: d.entries.filter((e) => e.type === 'PAYMENT' && !e.reversal && !e.reversed).slice(0, 12).map((e) => ({ date: e.date, amountPaise: e.amountPaise, method: (e as { method: string }).method, receiptNo: (e as { receiptNo: string | null }).receiptNo })),
+      };
     });
   }
 

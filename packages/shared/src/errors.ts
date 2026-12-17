@@ -49,6 +49,7 @@ export const ERROR_CODES = [
   'REFERRAL_SELF',
   'REFERRAL_EXISTS',
   'REFERRAL_NOT_PENDING',
+  'STUDENT_LINK_INVALID',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

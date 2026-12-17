@@ -1177,6 +1177,7 @@ model Student {
   sessions         StudentSession[]
   enquiries        Enquiry[]
   partnerEnquiries PartnerEnquiry[]
+  links            StudentLink[]
 
   @@unique([provider, providerSubject])
   @@index([email])
@@ -1298,4 +1299,41 @@ model Referral {
   @@index([propertyId, friendPhone])
   @@index([orgId])
   @@map("referrals")
+}
+
+enum StudentLinkKind {
+  PG
+  MESS
+  LAUNDRY
+}
+
+/// A student's own records at a PG, mess/tiffin or laundry ("My Kota" on the website). The owner or partner
+/// sends a private link on WhatsApp; the student opens it signed in, which claims it. Platform-level (no RLS),
+/// reached with prisma.asSystem plus an explicit check; the student only ever reads their own linked records.
+model StudentLink {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind              StudentLinkKind
+  /// PG: the organisation and its tenant record.
+  orgId             String?         @map("org_id") @db.Uuid
+  tenantId          String?         @map("tenant_id") @db.Uuid
+  /// MESS / LAUNDRY: the partner and its member or customer record.
+  partnerId         String?         @map("partner_id") @db.Uuid
+  messMemberId      String?         @map("mess_member_id") @db.Uuid
+  laundryCustomerId String?         @map("laundry_customer_id") @db.Uuid
+  /// HMAC of the private link token; the link itself is never stored.
+  tokenHash         String          @unique @map("token_hash")
+  expiresAt         DateTime        @map("expires_at") @db.Timestamptz(3)
+  createdBy         String          @map("created_by") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  studentId         String?         @map("student_id") @db.Uuid
+  linkedAt          DateTime?       @map("linked_at") @db.Timestamptz(3)
+  revokedAt         DateTime?       @map("revoked_at") @db.Timestamptz(3)
+
+  student Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([tenantId])
+  @@index([messMemberId])
+  @@index([laundryCustomerId])
+  @@map("student_links")
 }

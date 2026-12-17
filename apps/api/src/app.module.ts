@@ -1,3 +1,4 @@
+import { PortalModule } from './portal/portal.module';
 import { Global, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
@@ -49,6 +50,7 @@ class ConfigModule {}
     PlatformModule, StudentsModule, RatingsModule, ReferralsModule,
     MessModule,
     LaundryModule,
+    PortalModule,
   ],
   controllers: [HealthController, LegalController],
   providers: [

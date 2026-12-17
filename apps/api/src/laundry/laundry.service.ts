@@ -270,38 +270,72 @@ export class LaundryService {
   }
 
   async customerDetail(userId: string, partnerId: string, id: string) {
-    return this.run(userId, partnerId, async (tx) => {
-      const date = clockToday();
+    return this.run(userId, partnerId, (tx) => this.detailIn(tx, id));
+  }
+
+  private async detailIn(tx: Tx, id: string) {
+    const date = clockToday();
+    const c = await this.customer(tx, id);
+    await this.billCustomer(tx, c, date);
+    const row = this.customerRow(c, (await this.ledgers(tx, [c], date)).get(id)!, date);
+    const [charges, payments, orders] = await Promise.all([
+      tx.laundryCharge.findMany({ where: { customerId: id }, orderBy: { createdAt: 'desc' } }),
+      tx.laundryPayment.findMany({ where: { customerId: id }, orderBy: { createdAt: 'desc' } }),
+      tx.laundryOrder.findMany({ where: { customerId: id }, include: { customer: true }, orderBy: { orderNo: 'desc' }, take: 20 }),
+    ]);
+    const orderNos = new Map(orders.map((o) => [o.id, laundryOrderNo(o.orderNo)]));
+    const reversedC = new Set(charges.map((c) => c.reversesChargeId).filter(Boolean));
+    const reversedP = new Set(payments.map((p) => p.reversesPaymentId).filter(Boolean));
+    const entries = [
+      ...charges.map((c) => ({
+        type: 'CHARGE' as const,
+        id: c.id,
+        kind: c.kind,
+        date: toLocalDate(c.dueDate),
+        amountPaise: toPaise(c.amountPaise),
+        periodStart: toLocalDate(c.periodStart),
+        periodEnd: toLocalDate(c.periodEnd),
+        orderNo: c.orderId ? (orderNos.get(c.orderId) ?? null) : null,
+        note: c.note,
+        reversal: !!c.reversesChargeId,
+        reversed: reversedC.has(c.id),
+        at: c.createdAt.toISOString(),
+      })),
+      ...payments.map((p) => ({ type: 'PAYMENT' as const, id: p.id, method: p.method, date: toLocalDate(p.paidOn), amountPaise: toPaise(p.amountPaise), receiptNo: p.receiptNo, note: p.note, reversal: !!p.reversesPaymentId, reversed: reversedP.has(p.id), at: p.createdAt.toISOString() })),
+    ].sort((a, b) => (a.at < b.at ? 1 : -1));
+    return { ...row, orders: orders.map((o) => serializeOrder(o, date)), entries };
+  }
+
+  /** Owner check for a student connect link: the customer, and the business it belongs to. */
+  async customerForLink(userId: string, partnerId: string, id: string) {
+    return this.run(userId, partnerId, async (tx, p) => {
       const c = await this.customer(tx, id);
-      await this.billCustomer(tx, c, date);
-      const row = this.customerRow(c, (await this.ledgers(tx, [c], date)).get(id)!, date);
-      const [charges, payments, orders] = await Promise.all([
-        tx.laundryCharge.findMany({ where: { customerId: id }, orderBy: { createdAt: 'desc' } }),
-        tx.laundryPayment.findMany({ where: { customerId: id }, orderBy: { createdAt: 'desc' } }),
-        tx.laundryOrder.findMany({ where: { customerId: id }, include: { customer: true }, orderBy: { orderNo: 'desc' }, take: 20 }),
-      ]);
-      const orderNos = new Map(orders.map((o) => [o.id, laundryOrderNo(o.orderNo)]));
-      const reversedC = new Set(charges.map((c) => c.reversesChargeId).filter(Boolean));
-      const reversedP = new Set(payments.map((p) => p.reversesPaymentId).filter(Boolean));
-      const entries = [
-        ...charges.map((c) => ({
-          type: 'CHARGE' as const,
-          id: c.id,
-          kind: c.kind,
-          date: toLocalDate(c.dueDate),
-          amountPaise: toPaise(c.amountPaise),
-          periodStart: toLocalDate(c.periodStart),
-          periodEnd: toLocalDate(c.periodEnd),
-          orderNo: c.orderId ? (orderNos.get(c.orderId) ?? null) : null,
-          note: c.note,
-          reversal: !!c.reversesChargeId,
-          reversed: reversedC.has(c.id),
-          at: c.createdAt.toISOString(),
-        })),
-        ...payments.map((p) => ({ type: 'PAYMENT' as const, id: p.id, method: p.method, date: toLocalDate(p.paidOn), amountPaise: toPaise(p.amountPaise), receiptNo: p.receiptNo, note: p.note, reversal: !!p.reversesPaymentId, reversed: reversedP.has(p.id), at: p.createdAt.toISOString() })),
-      ].sort((a, b) => (a.at < b.at ? 1 : -1));
-      return { ...row, orders: orders.map((o) => serializeOrder(o, date)), entries };
+      return { partner: { id: p.id, businessName: p.businessName }, customer: { id: c.id, name: c.name, phone: c.phone } };
     });
+  }
+
+  /**
+   * The student portal's view of one customer (read-only apart from the lazy plan billing every read
+   * does). The caller has already checked the student is linked to this customer.
+   */
+  async studentView(partnerId: string, customerId: string) {
+    const p = await this.prisma.asSystem((tx) => tx.partner.findUnique({ where: { id: partnerId } }));
+    if (!p) throw new ApiError('NOT_FOUND', 'Business not found');
+    return this.prisma.withPartner(partnerId, async (tx) => {
+      const d = await this.detailIn(tx, customerId);
+      const settings = await tx.laundrySettings.findUnique({ where: { partnerId } });
+      return {
+        business: { name: p.businessName, slug: p.slug, phone: p.contactPhone, category: p.category, upiId: settings?.upiId ?? null },
+        customer: {
+          plan: d.plan && d.onPlan ? { name: d.plan.name, quotaGrams: d.plan.quotaGrams } : null,
+          quotaLeftGrams: d.quotaLeftGrams,
+          periodEnd: d.periodEnd,
+          balancePaise: d.balancePaise,
+        },
+        orders: d.orders.filter((o) => o.status !== 'CANCELLED').slice(0, 10).map((o) => ({ orderNo: o.orderNo, status: o.status, pieces: o.pieces, grams: o.grams, totalPaise: o.totalPaise, receivedOn: o.receivedOn, readyBy: o.readyBy, late: o.late })),
+        payments: d.entries.filter((e) => e.type === 'PAYMENT' && !e.reversal && !e.reversed).slice(0, 12).map((e) => ({ date: e.date, amountPaise: e.amountPaise, method: (e as { method: string }).method, receiptNo: (e as { receiptNo: string | null }).receiptNo })),
+      };
+    }, { timeout: 20_000 });
   }
 
   async createCustomer(userId: string, partnerId: string, input: LaundryCustomerCreateInput, idem: IdempotencyContext) {
