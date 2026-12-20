@@ -1,50 +1,60 @@
 import Link from 'next/link';
 import type { ListingCardData } from '../lib/api';
-import { AMENITY_LABEL, FOOD_LABEL, GENDER_LABEL, rupees } from '../lib/format';
+import { FOOD_LABEL, GENDER_LABEL, rupees } from '../lib/format';
+import { snapOf } from '../lib/snap';
+import { IPin, IStar } from './Icons';
 import { Media } from './Media';
-import { RatingBadge } from './Ratings';
+import { SaveButton } from './SaveButton';
 
-export function ListingCard({ l }: { l: ListingCardData }) {
+/** PG card: photo with live free beds and a heart, then name, area, rent. The whole card opens the PG. */
+export function ListingCard({ l, badge }: { l: ListingCardData; badge?: { label: string; tone: 'hot' | 'top' } }) {
   const s = l.summary;
+  const feature = s.hasAc ? 'AC rooms' : l.amenities.includes('WIFI') ? 'Wi-Fi' : l.food !== 'NONE' ? FOOD_LABEL[l.food].replace(' food', '') : null;
   return (
-    <Link href={`/pg/${l.slug}`} className="card">
+    <article className="card pg-card">
       <div className="card-photo">
         <Media src={l.photo} kind="ROOM" seed={l.slug} alt={l.name} />
         <div className="badges">
-          {s.vacantBeds > 0 ? <span className="chip chip-live">{s.vacantBeds === 1 ? '1 bed free now' : `${s.vacantBeds} beds free now`}</span> : <span className="chip chip-full">Full right now</span>}
-          {l.verified ? <span className="chip chip-verified">Verified</span> : null}
+          {badge ? (
+            <span className={`chip chip-${badge.tone}`}>{badge.label}</span>
+          ) : l.verified ? (
+            <span className="chip chip-verified">Verified</span>
+          ) : (
+            <span />
+          )}
         </div>
-        <span className="tag">{GENDER_LABEL[l.gender]}</span>
+        <SaveButton snap={snapOf(l)} />
+        <div className="photo-foot">
+          {l.rating ? (
+            <span className="rate-pill">
+              <IStar /> {l.rating.average.toFixed(1)} <small>({l.rating.count})</small>
+            </span>
+          ) : null}
+          {s.vacantBeds > 0 ? <span className="beds-pill">{s.vacantBeds === 1 ? '1 bed free' : `${s.vacantBeds} beds free`}</span> : <span className="beds-pill full">Full now</span>}
+        </div>
       </div>
       <div className="card-body">
-        <div className="card-top">
-          <div>
-            <h3>{l.name}</h3>
-            <div className="where">{[l.locality, l.city].filter(Boolean).join(', ')}</div>
-          </div>
+        <h3>{l.name}</h3>
+        <div className="where">
+          <IPin size={14} /> {[l.locality, l.city].filter(Boolean).join(', ')}
+        </div>
+        <div className="card-meta">
+          <span>{GENDER_LABEL[l.gender]}</span>
+          {feature ? <span className="feat">{feature}</span> : null}
+          {badge && l.verified ? <span className="feat v">Verified</span> : null}
+        </div>
+        <div className="card-foot">
           {s.minRentPaise !== null ? (
-            <div className="price">
-              <b>{rupees(s.minRentPaise)}</b>
-              <span>per month</span>
+            <div className="rent">
+              <b>{rupees(s.minRentPaise)}</b> <span>/ month</span>
             </div>
-          ) : null}
+          ) : (
+            <span />
+          )}
+          <span className="view-pill">View details</span>
         </div>
-        {l.headline ? <p style={{ color: 'var(--soft)' }}>{l.headline}</p> : null}
-        <div className="chips">
-          {l.rating ? <RatingBadge average={l.rating.average} count={l.rating.count} /> : null}
-          {s.hasAc ? <span className="chip">AC rooms</span> : null}
-          {l.food !== 'NONE' ? <span className="chip">{FOOD_LABEL[l.food]}</span> : null}
-          {l.amenities
-            .filter((a) => a !== 'AC' && a !== 'FOOD')
-            .slice(0, 3)
-            .map((a) => (
-              <span key={a} className="chip">
-                {AMENITY_LABEL[a]}
-              </span>
-            ))}
-        </div>
-        {l.nearby.length ? <div className="where">📍 {l.nearby[0]}</div> : null}
       </div>
-    </Link>
+      <Link href={`/pg/${l.slug}`} className="card-link" aria-label={`Open ${l.name}`} />
+    </article>
   );
 }

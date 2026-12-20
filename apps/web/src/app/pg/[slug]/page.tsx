@@ -4,6 +4,9 @@ import { Gallery } from '../../../components/Gallery';
 import { notFound } from 'next/navigation';
 import { EnquiryForm } from '../../../components/EnquiryForm';
 import { RatingBadge, RatingsBlock } from '../../../components/Ratings';
+import { TrackView } from '../../../components/RecentlyViewed';
+import { SaveButton } from '../../../components/SaveButton';
+import { snapOf } from '../../../lib/snap';
 import { getListing, NotFound, type ListingDetail } from '../../../lib/api';
 import { AMENITY_LABEL, citySlug, FOOD_LABEL, GENDER_LABEL, rupees, SHARING_LABEL } from '../../../lib/format';
 import { safeWhatsApp, SITE } from '../../../site';
@@ -46,8 +49,10 @@ export default async function ListingPage({ params }: Props) {
     amenityFeature: l.amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: AMENITY_LABEL[a], value: true })),
     aggregateRating: l.ratings ? { '@type': 'AggregateRating', ratingValue: l.ratings.average, ratingCount: l.ratings.count, bestRating: 5, worstRating: 1 } : undefined,
   };
+  const snap = snapOf(l);
   return (
     <main className="wrap detail-page">
+      <TrackView snap={snap} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="crumbs">
         <Link href="/">Home</Link> / <Link href={`/${citySlug(l.city)}`}>{l.city}</Link> / {l.name}
@@ -57,7 +62,10 @@ export default async function ListingPage({ params }: Props) {
 
       <div className="detail">
         <div>
-          <h1>{l.name}</h1>
+          <div className="title-row">
+            <h1>{l.name}</h1>
+            <SaveButton snap={snap} className="save-btn inline" />
+          </div>
           <p className="sub">
             {where} · {GENDER_LABEL[l.gender]} · {FOOD_LABEL[l.food]}
           </p>

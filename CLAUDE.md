@@ -238,3 +238,9 @@ live data until a separate preview database is set up.
   deposit, receipts, a `upi://pay` link for the dues, plus the student's own rating page and referral link (codes/invites are
   created with the link's `createdBy`). Owners, partners and the student can disconnect. Phase 2 (not built): "I paid"
   claims, mess leave by the student, notice requests, laundry pickup.
+- Website look (Dec 2026 redesign): violet `#5B2EE5` + marigold `#FFC727`, Poppins headings, app-style home (hero with city
+  pill and search, category tiles, offer banners, Trending, trust strip, services, sign-in strip, Recently viewed) and a phone
+  bottom tab bar (`BottomNav`, hidden on PG/service pages which have their own WhatsApp bar). Hero art and category icons are
+  inline SVG (`HeroArt`, `Icons`), no stock photos. Saved PGs and Recently viewed are per-browser localStorage snapshots
+  (`lib/saved.ts`), never account data; PG pages always show live beds. Banners and badges only state true things
+  (no fake discounts or distances).

@@ -6,7 +6,7 @@
 export type CoverKind = 'ROOM' | 'MESS' | 'TIFFIN' | 'LAUNDRY' | 'LIBRARY' | 'TRANSPORT' | 'ESSENTIALS' | 'OTHER';
 
 const WALLS = [
-  { wall: '#F6E7D3', floor: '#E2C9A6', accent: '#0F5C55', soft: '#CFE6DF' },
+  { wall: '#F6E7D3', floor: '#E2C9A6', accent: '#5B2EE5', soft: '#E6DEFF' },
   { wall: '#E4EEEA', floor: '#C9B79C', accent: '#C2552B', soft: '#F6D9C8' },
   { wall: '#F3E3E0', floor: '#D8BFA0', accent: '#2C5E8A', soft: '#D5E3F0' },
   { wall: '#EAE6F4', floor: '#CDB896', accent: '#B7791F', soft: '#F5E3BF' },
@@ -238,14 +238,23 @@ const SCENES: Record<CoverKind, (p: Pal, h: number) => React.ReactNode> = {
   ),
 };
 
-/** The brand mark: a roof over a nest. */
-export function Logo({ size = 34 }: { size?: number }) {
+/** The brand mark: a house in brand purple wearing a marigold graduation cap. */
+export function Logo({ size = 38 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden xmlns="http://www.w3.org/2000/svg">
-      <rect width="40" height="40" rx="11" fill="#0F5C55" />
-      <path d="M9 21 L20 11 L31 21" stroke="#FFFFFF" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M11 25 q9 8 18 0" stroke="#F4A62A" strokeWidth="3.4" fill="none" strokeLinecap="round" />
-      <path d="M13.5 29.5 q6.5 4 13 0" stroke="#F4A62A" strokeWidth="2.6" fill="none" strokeLinecap="round" opacity=".7" />
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="lg-house" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#8B5CF6" />
+          <stop offset="1" stopColor="#4C1DD8" />
+        </linearGradient>
+      </defs>
+      <path d="M6 24 24 9l18 15" stroke="url(#lg-house)" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M11 23v17a3 3 0 0 0 3 3h20a3 3 0 0 0 3-3V23" stroke="url(#lg-house)" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <rect x="20.5" y="31" width="7" height="12" rx="2" fill="#FFB800" />
+      <path d="M24 2 36 7.5 24 13 12 7.5z" fill="#1F1147" />
+      <path d="M17.5 10v4.2c4 2.4 9 2.4 13 0V10L24 13z" fill="#1F1147" />
+      <path d="M35 8v6" stroke="#FFB800" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="35" cy="15" r="1.8" fill="#FFB800" />
     </svg>
   );
 }

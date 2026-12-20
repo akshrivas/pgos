@@ -6,7 +6,7 @@ import { Media } from './Media';
 export function PartnerCard({ p }: { p: Partner }) {
   const price = priceLabel(p.priceFromPaise, p.priceUnit);
   return (
-    <Link href={`/service/${p.slug}`} className="card">
+    <Link href={`/service/${p.slug}`} className="card pg-card">
       <div className="card-photo">
         <Media src={p.photos[0]} kind={p.category} seed={p.slug} alt={p.businessName} />
         <div className="badges">

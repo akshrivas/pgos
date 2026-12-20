@@ -1,182 +1,293 @@
 import Link from 'next/link';
 import { PARTNER_CATEGORIES } from '@pgos/shared';
-import { Cover } from '../components/Cover';
-import { getCities } from '../lib/api';
+import { LoginBanner } from '../components/BottomNav';
+import { HeroArt } from '../components/HeroArt';
+import { CategoryPic, IArrow, IBolt, IChat, IChevron, IFilter, IGift, IPin, IRupee, ISearch, IShield, IStar, IUsers } from '../components/Icons';
+import { ListingCard } from '../components/ListingCard';
+import { RecentlyViewed } from '../components/RecentlyViewed';
+import { getCities, searchListings, type ListingCardData } from '../lib/api';
 import { CATEGORY, citySlug } from '../lib/format';
 import { SITE } from '../site';
 
 export const revalidate = 300;
 
+const TILE_TONE: Record<string, string> = {
+  PG: 't-violet',
+  MESS: 't-peach',
+  TIFFIN: 't-rose',
+  LAUNDRY: 't-sky',
+  LIBRARY: 't-mint',
+  TRANSPORT: 't-amber',
+  ESSENTIALS: 't-lilac',
+};
+
+/** Labels on the first cards, only when they are true. */
+function badgeFor(l: ListingCardData, top: string | null, mostFree: string | null) {
+  if (l.slug === top) return { label: 'Top rated', tone: 'top' as const };
+  if (l.slug === mostFree) return { label: 'Most free beds', tone: 'hot' as const };
+  return undefined;
+}
+
 export default async function Home() {
   const cities = await getCities().catch(() => []);
   const options = cities.length ? cities : [{ city: 'Kota', listings: 0 }];
   const city = options[0]!.city;
-  const total = cities.reduce((s, c) => s + c.listings, 0);
+  const slug = citySlug(city);
+  const list = await searchListings(new URLSearchParams({ city })).catch(() => ({ city, count: 0, items: [] as ListingCardData[] }));
+  const items = list.items;
+  const freeBeds = items.reduce((s, l) => s + l.summary.vacantBeds, 0);
+  const rated = items.filter((l) => l.rating).sort((a, b) => b.rating!.average - a.rating!.average);
+  const top = rated[0]?.slug ?? null;
+  const mostFree = [...items].sort((a, b) => b.summary.vacantBeds - a.summary.vacantBeds)[0];
+  const trending = items.slice(0, 8);
+  const services = PARTNER_CATEGORIES.filter((c) => c !== 'OTHER');
+
   return (
-    <main>
-      <section className="hero">
-        <div className="wrap hero-grid">
-          <div>
-            <span className="eyebrow">
-              <i /> Free beds update live from the owner&apos;s register
-            </span>
-            <h1>
-              Your home in {city}, <em>sorted</em>.
-            </h1>
-            <p className="lead">PGs and hostels with beds that are really free today, plus mess, tiffin, laundry and study spaces nearby. Talk to owners directly on WhatsApp. No brokerage, ever.</p>
-            <form className="search" action="/search" method="get">
-              <select name="city" aria-label="City" defaultValue={city}>
+    <main className="home">
+      {/* ---------- Hero ---------- */}
+      <section className="h-hero">
+        <div className="wrap h-hero-grid">
+          <div className="h-hero-copy">
+            <details className="city-pill">
+              <summary>
+                <IPin size={16} /> {city} <IChevron size={15} />
+              </summary>
+              <div className="city-menu">
                 {options.map((c) => (
-                  <option key={c.city} value={c.city}>
-                    {c.city}
-                  </option>
+                  <Link key={c.city} href={`/${citySlug(c.city)}`}>
+                    <b>{c.city}</b>
+                    <small>{c.listings === 1 ? '1 PG' : `${c.listings} PGs`}</small>
+                  </Link>
                 ))}
-              </select>
-              <input name="q" placeholder="PG name, area or coaching, e.g. Coral Park" aria-label="PG name, area or landmark" />
-              <button className="btn btn-brand" type="submit">
-                Find a PG
-              </button>
+              </div>
+            </details>
+            <h1>
+              Find your perfect
+              <br />
+              <span className="hl">PG in {city}!</span>
+            </h1>
+            <p className="h-sub">Safe · Live free beds · ₹0 brokerage</p>
+            <form className="h-search" action="/search" method="get" role="search">
+              <input type="hidden" name="city" value={city} />
+              <ISearch size={22} className="h-search-ico" />
+              <input name="q" placeholder="Search PG, area or coaching…" aria-label="Search PGs by name, area or landmark" enterKeyHint="search" />
+              <Link href={`/${slug}`} className="h-filter" aria-label="Filters">
+                <IFilter size={20} />
+                <span>Filter</span>
+              </Link>
             </form>
-            <div className="hero-stats">
-              <div>
-                <b>{total || '—'}</b> PGs and hostels
-              </div>
-              <div>
-                <b>₹0</b> brokerage
-              </div>
-              <div>
-                <b>Live</b> free beds
-              </div>
-            </div>
           </div>
-          <div className="collage" aria-hidden>
-            <div className="ph p1">
-              <Cover kind="ROOM" seed="hero-room-a" />
-            </div>
-            <div className="ph p2">
-              <Cover kind="MESS" seed="hero-thali" />
-            </div>
-            <div className="ph p3">
-              <Cover kind="LIBRARY" seed="hero-study-b" />
-            </div>
-            <div className="float f1">
-              <span className="dot" style={{ background: 'var(--brand-soft)' }}>
-                🛏️
-              </span>
-              <div>
-                <b>10 beds free now</b>
-                <small>Coral Park · updated today</small>
+          <div className="h-hero-art">
+            <HeroArt />
+            {freeBeds > 0 ? (
+              <div className="h-float">
+                <span className="live-dot" />
+                <div>
+                  <b>{freeBeds} beds free now</b>
+                  <small>Live from owners&apos; registers</small>
+                </div>
               </div>
-            </div>
-            <div className="float f3">
-              <span className="dot" style={{ background: 'var(--accent-soft)' }}>
-                🧾
-              </span>
-              <div>
-                <b>Receipt sent to parent</b>
-                <small>on WhatsApp</small>
-              </div>
-            </div>
+            ) : null}
           </div>
         </div>
       </section>
 
-      <section className="section">
-        <div className="wrap">
-          <div className="section-head">
-            <div>
-              <span className="kicker">One place for student life</span>
-              <h2>Everything a student needs in {city}</h2>
-            </div>
-          </div>
-          <div className="tiles">
-            <Link href={`/${citySlug(city)}`} className="tile tile-main">
-              <Cover kind="ROOM" seed="tile-room" />
-              <div className="t">
-                <b>PGs &amp; hostels</b>
-                <small>Live free beds, rent and food</small>
-              </div>
+      <div className="wrap">
+        {/* ---------- Categories ---------- */}
+        <nav className="h-cats" aria-label="What are you looking for">
+          <Link href={`/${slug}`} className={`h-cat ${TILE_TONE.PG}`}>
+            <CategoryPic kind="PG" size={46} uid="hc-pg" />
+            <span>PG &amp; Hostel</span>
+          </Link>
+          {services.map((c) => (
+            <Link key={c} href={`/${slug}/services?category=${c}`} className={`h-cat ${TILE_TONE[c]}`}>
+              <CategoryPic kind={c} size={46} uid={`hc-${c}`} />
+              <span>{CATEGORY[c].plural}</span>
             </Link>
-            {PARTNER_CATEGORIES.filter((c) => c !== 'OTHER').map((c) => (
-              <Link key={c} href={`/${citySlug(city)}/services?category=${c}`} className="tile">
-                <Cover kind={c} seed={`tile-${c}`} />
-                <div className="t">
-                  <b>{CATEGORY[c].plural}</b>
-                  <small>{CATEGORY[c].blurb}</small>
-                </div>
+          ))}
+        </nav>
+
+        {/* ---------- Offer banners ---------- */}
+        <div className="banners" aria-label="Highlights">
+          <Link href={`/${slug}`} className="banner b-violet">
+            <div className="banner-copy">
+              <span className="banner-tag">
+                <IShield size={15} /> Special for students
+              </span>
+              <h2>
+                Book a PG in <span>{city}</span>
+              </h2>
+              <p>Live free beds · Talk to the owner · ₹0 brokerage</p>
+              <span className="btn btn-yellow">
+                Explore now <IArrow size={18} />
+              </span>
+            </div>
+            <div className="banner-art">
+              <CategoryPic kind="PG" size={150} uid="bn-pg" />
+            </div>
+          </Link>
+          <Link href="/my" className="banner b-sunset">
+            <div className="banner-copy">
+              <span className="banner-tag">
+                <IGift size={15} /> Bring a friend
+              </span>
+              <h2>
+                Get <span>rent off</span> for every friend
+              </h2>
+              <p>Invite friends from My Kota. Many PGs give a reward when they join.</p>
+              <span className="btn btn-yellow">
+                Open My Kota <IArrow size={18} />
+              </span>
+            </div>
+            <div className="banner-art">
+              <CategoryPic kind="ESSENTIALS" size={140} uid="bn-gift" />
+            </div>
+          </Link>
+          <Link href={`/${slug}/services?category=MESS`} className="banner b-teal">
+            <div className="banner-copy">
+              <span className="banner-tag">
+                <IBolt size={15} /> Near your PG
+              </span>
+              <h2>
+                Mess, tiffin &amp; <span>laundry</span>
+              </h2>
+              <p>Monthly plans from verified local partners.</p>
+              <span className="btn btn-yellow">
+                See services <IArrow size={18} />
+              </span>
+            </div>
+            <div className="banner-art">
+              <CategoryPic kind="MESS" size={140} uid="bn-mess" />
+            </div>
+          </Link>
+        </div>
+
+        {/* ---------- Trending ---------- */}
+        {trending.length ? (
+          <section className="hsec">
+            <div className="hsec-head">
+              <h2>
+                <span className="hsec-ico fire" aria-hidden>
+                  🔥
+                </span>
+                Trending in {city}
+              </h2>
+              <Link href={`/${slug}`} className="view-all">
+                View all <IArrow size={17} />
+              </Link>
+            </div>
+            <div className="hscroll">
+              {trending.map((l) => (
+                <ListingCard key={l.slug} l={l} badge={badgeFor(l, top, mostFree && mostFree.summary.vacantBeds > 0 ? mostFree.slug : null)} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {/* ---------- Trust strip ---------- */}
+        <div className="trust">
+          <div>
+            <IShield size={24} />
+            <span>
+              Checked
+              <br />
+              listings
+            </span>
+          </div>
+          <div>
+            <IRupee size={24} />
+            <span>
+              ₹0
+              <br />
+              brokerage
+            </span>
+          </div>
+          <div>
+            <IChat size={24} />
+            <span>
+              Owner on
+              <br />
+              WhatsApp
+            </span>
+          </div>
+          <div>
+            <IStar size={24} />
+            <span>
+              Real resident
+              <br />
+              ratings
+            </span>
+          </div>
+        </div>
+
+        {/* ---------- More services ---------- */}
+        <section className="hsec">
+          <div className="hsec-head">
+            <h2>
+              <span className="hsec-ico" aria-hidden style={{ color: '#5B2EE5' }}>
+                <IUsers />
+              </span>
+              Explore more services
+            </h2>
+            <Link href={`/${slug}/services`} className="view-all">
+              View all <IArrow size={17} />
+            </Link>
+          </div>
+          <div className="svc-grid">
+            {services.map((c) => (
+              <Link key={c} href={`/${slug}/services?category=${c}`} className={`svc ${TILE_TONE[c]}`}>
+                <CategoryPic kind={c} size={40} uid={`sv-${c}`} />
+                <b>{CATEGORY[c].one === 'Library / study space' ? 'Library access' : CATEGORY[c].one}</b>
+                <small>{CATEGORY[c].blurb}</small>
               </Link>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="section">
-        <div className="wrap">
-          <div className="section-head">
-            <div>
-              <span className="kicker">How it works</span>
-              <h2>From search to your own bed in a day</h2>
-            </div>
+        <LoginBanner />
+
+        <RecentlyViewed />
+
+        {/* ---------- How it works ---------- */}
+        <section className="hsec">
+          <div className="hsec-head">
+            <h2>From search to your own bed</h2>
           </div>
-          <div className="how">
+          <div className="steps3">
             <div>
               <span className="n">1</span>
               <b>See what is really free</b>
-              <span>Free beds come straight from the owner&apos;s register, so a full PG shows as full.</span>
+              <small>Free beds come straight from the owner&apos;s register.</small>
             </div>
             <div>
               <span className="n">2</span>
               <b>Talk to the owner</b>
-              <span>Send one enquiry or message on WhatsApp. No broker in between, no fee.</span>
+              <small>One enquiry or a WhatsApp. No broker, no fee.</small>
             </div>
             <div>
               <span className="n">3</span>
-              <b>Parents stay in the loop</b>
-              <span>Many PGs send rent receipts and night attendance updates to parents on WhatsApp.</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {cities.length > 1 ? (
-        <section className="section">
-          <div className="wrap">
-            <h2 style={{ marginBottom: 16 }}>Browse by city</h2>
-            <div className="cities">
-              {cities.map((c) => (
-                <Link key={c.city} href={`/${citySlug(c.city)}`} className="city">
-                  <b>{c.city}</b>
-                  <span>{c.listings === 1 ? '1 PG' : `${c.listings} PGs and hostels`}</span>
-                </Link>
-              ))}
+              <b>Manage it in My Kota</b>
+              <small>Rent, receipts, deposit and mess, all in one place.</small>
             </div>
           </div>
         </section>
-      ) : null}
 
-      <section className="section">
-        <div className="wrap">
-          <div className="owners">
-            <div>
-              <h2>Run a PG, mess or student service?</h2>
-              <p>Fill empty beds and seats from {SITE.brand}. PG owners also get a free app for rent, receipts, dues and parents.</p>
-              <div className="acts">
-                <Link className="btn btn-accent" href="/partner">
-                  List your business
-                </Link>
-                <a className="btn btn-ghost" href={SITE.ownerApp}>
-                  Open the PG owner app
-                </a>
-              </div>
-            </div>
-            <ul>
-              <li>Free beds update by themselves</li>
-              <li>Rent receipts on WhatsApp, to parents too</li>
-              <li>Enquiries come straight to your phone</li>
-            </ul>
+        {/* ---------- Owners ---------- */}
+        <section className="owners-cta">
+          <div>
+            <h2>Run a PG, mess or student service?</h2>
+            <p>Fill empty beds and seats from {SITE.brand}. PG owners also get a free app for rent, receipts, dues and parents.</p>
           </div>
-        </div>
-      </section>
+          <div className="acts">
+            <Link className="btn btn-yellow" href="/partner">
+              List your business
+            </Link>
+            <a className="btn btn-outline-light" href={SITE.ownerApp}>
+              PG owner app
+            </a>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
