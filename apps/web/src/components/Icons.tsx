@@ -134,16 +134,16 @@ const PICS: Record<'PG' | 'HOSTEL' | PartnerCategory, (u: string) => React.React
   PG: (u) => (
     <>
       <defs>
-        <Gloss id={`${u}a`} from="#9B6BFF" to="#5B2EE5" />
-        <Gloss id={`${u}b`} from="#FFFFFF" to="#E7DEFF" />
+        <Gloss id={`${u}a`} from="#FF7A59" to="#E63E4C" />
+        <Gloss id={`${u}b`} from="#FFFFFF" to="#FFE4DE" />
       </defs>
-      <ellipse cx="32" cy="57" rx="20" ry="3.5" fill="#5B2EE5" opacity=".18" />
+      <ellipse cx="32" cy="57" rx="20" ry="3.5" fill="#E63E4C" opacity=".18" />
       <path d="M12 30 32 13l20 17v23a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z" fill={`url(#${u}b)`} />
       <path d="M7 31 32 9l25 22" stroke={`url(#${u}a)`} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <rect x="26" y="38" width="12" height="18" rx="2.5" fill={`url(#${u}a)`} />
-      <rect x="16" y="33" width="8" height="8" rx="2" fill="#FFC727" />
-      <rect x="40" y="33" width="8" height="8" rx="2" fill="#FFC727" />
-      <rect x="42" y="12" width="6" height="11" rx="1.5" fill="#7B4DF5" />
+      <rect x="16" y="33" width="8" height="8" rx="2" fill="#FFB547" />
+      <rect x="40" y="33" width="8" height="8" rx="2" fill="#FFB547" />
+      <rect x="42" y="12" width="6" height="11" rx="1.5" fill="#C9353F" />
     </>
   ),
   HOSTEL: (u) => (
@@ -256,7 +256,7 @@ const PICS: Record<'PG' | 'HOSTEL' | PartnerCategory, (u: string) => React.React
   OTHER: (u) => (
     <>
       <defs>
-        <Gloss id={`${u}a`} from="#9B6BFF" to="#5B2EE5" />
+        <Gloss id={`${u}a`} from="#FF7A59" to="#E63E4C" />
       </defs>
       {[14, 38].flatMap((x) => [14, 38].map((y) => <rect key={`${x}${y}`} x={x} y={y} width="13" height="13" rx="4" fill={`url(#${u}a)`} />))}
     </>

@@ -86,7 +86,7 @@ export function PartnerForm({ cities, ownerApp }: { cities: string[]; ownerApp: 
         <input name="phone" required inputMode="tel" placeholder="Mobile number" autoComplete="tel" pattern="[0-9+ ]{10,15}" />
       </div>
       <div className="row">
-        <input name="city" required list="cities" defaultValue={cities[0] ?? 'Kota'} placeholder="City" />
+        <input name="city" required list="cities" defaultValue={cities.length === 1 ? cities[0] : ''} placeholder="City" />
         <input name="locality" maxLength={80} placeholder="Area (e.g. Indra Vihar)" />
       </div>
       <datalist id="cities">

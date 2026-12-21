@@ -21,8 +21,8 @@ export function SavedPanel() {
         <CategoryPic kind="PG" size={72} />
         <h2>No saved PGs yet</h2>
         <p>Tap the heart on any PG to keep it here and compare later.</p>
-        <Link className="btn btn-brand" href="/kota">
-          Explore PGs
+        <Link className="btn btn-brand" href="/cities">
+          Find a place
         </Link>
       </div>
     );

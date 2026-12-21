@@ -161,8 +161,8 @@ export function MyPanel() {
         <div className="auth-card">
           <h2>Nothing connected yet</h2>
           <p className="soft">Ask your PG owner, mess or laundry to tap “Send app link” for you. Open that WhatsApp link and your rent, bills and receipts show up here.</p>
-          <Link className="btn btn-ghost" href="/kota">
-            Find a PG in Kota
+          <Link className="btn btn-ghost" href="/cities">
+            Find a place to stay
           </Link>
         </div>
       ) : null}

@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ICompass, IHeart, IHome, IKey, IUser } from './Icons';
+import { SITE } from '../site';
 import { readStudentName, STUDENT_CHANGED } from './StudentNav';
 
 /** App-style tab bar on phones. PG pages have their own WhatsApp bar instead. */
-export function BottomNav({ city }: { city: string }) {
+export function BottomNav() {
   const path = usePathname() ?? '/';
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
@@ -19,9 +20,9 @@ export function BottomNav({ city }: { city: string }) {
   if (path.startsWith('/pg/') || path.startsWith('/service/')) return null;
   const tabs = [
     { href: '/', label: 'Home', Icon: IHome, on: path === '/' },
-    { href: `/${city}`, label: 'Explore', Icon: ICompass, on: path.startsWith(`/${city}`) },
+    { href: '/cities', label: 'Explore', Icon: ICompass, on: path.startsWith('/cities') || path.split('/').length === 2 && !['/', '/saved', '/my', '/account', '/login', '/partner'].includes(path) },
     { href: '/saved', label: 'Saved', Icon: IHeart, on: path.startsWith('/saved') },
-    { href: '/my', label: 'My Kota', Icon: IKey, on: path.startsWith('/my') },
+    { href: '/my', label: SITE.myName, Icon: IKey, on: path.startsWith('/my') },
     { href: name ? '/account' : '/login', label: name ? 'Account' : 'Sign in', Icon: IUser, on: path.startsWith('/account') || path.startsWith('/login') },
   ];
   return (
@@ -53,7 +54,7 @@ export function LoginBanner() {
           <IKey size={26} />
         </span>
         <span className="lb-text">
-          <b>Hi {name}, open My Kota</b>
+          <b>Hi {name}, open {SITE.myName}</b>
           <small>Your room, rent, receipts and mess in one place</small>
         </span>
         <span className="btn btn-brand btn-sm">Open</span>
@@ -66,7 +67,7 @@ export function LoginBanner() {
       </span>
       <span className="lb-text">
         <b>Sign in for a faster enquiry</b>
-        <small>Track your enquiries and connect your PG to My Kota</small>
+        <small>Track your enquiries and see your rent and receipts in {SITE.myName}</small>
       </span>
       <span className="btn btn-brand btn-sm">Sign in</span>
     </Link>

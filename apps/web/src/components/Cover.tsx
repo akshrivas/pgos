@@ -6,7 +6,7 @@
 export type CoverKind = 'ROOM' | 'MESS' | 'TIFFIN' | 'LAUNDRY' | 'LIBRARY' | 'TRANSPORT' | 'ESSENTIALS' | 'OTHER';
 
 const WALLS = [
-  { wall: '#F6E7D3', floor: '#E2C9A6', accent: '#5B2EE5', soft: '#E6DEFF' },
+  { wall: '#F6E7D3', floor: '#E2C9A6', accent: '#E63E4C', soft: '#FFE1DC' },
   { wall: '#E4EEEA', floor: '#C9B79C', accent: '#C2552B', soft: '#F6D9C8' },
   { wall: '#F3E3E0', floor: '#D8BFA0', accent: '#2C5E8A', soft: '#D5E3F0' },
   { wall: '#EAE6F4', floor: '#CDB896', accent: '#B7791F', soft: '#F5E3BF' },
@@ -238,23 +238,20 @@ const SCENES: Record<CoverKind, (p: Pal, h: number) => React.ReactNode> = {
   ),
 };
 
-/** The brand mark: a house in brand purple wearing a marigold graduation cap. */
-export function Logo({ size = 38 }: { size?: number }) {
+/** The brand mark: a map pin whose head is a little house with a lit window. */
+export function Logo({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id="lg-house" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8B5CF6" />
-          <stop offset="1" stopColor="#4C1DD8" />
+        <linearGradient id="lg-pin" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FF7A59" />
+          <stop offset="1" stopColor="#E63E4C" />
         </linearGradient>
       </defs>
-      <path d="M6 24 24 9l18 15" stroke="url(#lg-house)" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M11 23v17a3 3 0 0 0 3 3h20a3 3 0 0 0 3-3V23" stroke="url(#lg-house)" strokeWidth="5" fill="none" strokeLinecap="round" />
-      <rect x="20.5" y="31" width="7" height="12" rx="2" fill="#FFB800" />
-      <path d="M24 2 36 7.5 24 13 12 7.5z" fill="#1F1147" />
-      <path d="M17.5 10v4.2c4 2.4 9 2.4 13 0V10L24 13z" fill="#1F1147" />
-      <path d="M35 8v6" stroke="#FFB800" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="35" cy="15" r="1.8" fill="#FFB800" />
+      <path d="M24 46s-16-13.6-16-26a16 16 0 0 1 32 0c0 12.4-16 26-16 26z" fill="url(#lg-pin)" />
+      <path d="M15 21.5 24 13.5l9 8V30a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 15 30z" fill="#FFFFFF" />
+      <rect x="21" y="23" width="6" height="8.5" rx="1.2" fill="#FFB547" />
+      <path d="M13 22.5 24 12.8l11 9.7" stroke="#FFFFFF" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

@@ -12,7 +12,7 @@ export const AMENITY_LABEL: Record<ListingAmenity, string> = {
 
 export const SHARING_LABEL = (n: number) => (n === 1 ? 'Single room' : `${n} sharing`);
 
-/** "kota" → "Kota", "navi-mumbai" → "Navi Mumbai". */
+/** "jaipur" → "Jaipur", "navi-mumbai" → "Navi Mumbai". */
 export const cityName = (slug: string) =>
   decodeURIComponent(slug)
     .split(/[-\s]+/)
@@ -26,7 +26,7 @@ export const CATEGORY: Record<PartnerCategory, { plural: string; one: string; ic
   TIFFIN: { plural: 'Tiffin', one: 'Tiffin service', icon: '🥡', blurb: 'Home food delivered to your PG' },
   LAUNDRY: { plural: 'Laundry', one: 'Laundry', icon: '🧺', blurb: 'Wash, dry and fold, pickup and drop' },
   LIBRARY: { plural: 'Study spaces', one: 'Library / study space', icon: '📚', blurb: 'Quiet seats with Wi-Fi and AC' },
-  TRANSPORT: { plural: 'Transport', one: 'Transport', icon: '🛺', blurb: 'Monthly rides to coaching' },
+  TRANSPORT: { plural: 'Transport', one: 'Transport', icon: '🛺', blurb: 'Monthly rides to college or office' },
   ESSENTIALS: { plural: 'Essentials', one: 'Essentials', icon: '🛒', blurb: 'Water, groceries and stationery' },
   OTHER: { plural: 'Other services', one: 'Service', icon: '✨', blurb: 'More help for students' },
 };

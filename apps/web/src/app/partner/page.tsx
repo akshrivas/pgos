@@ -7,8 +7,8 @@ import { SITE } from '../../site';
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'List your business for students',
-  description: `PG owners, mess, tiffin, laundry, libraries and transport: reach students on ${SITE.brand}. Free to list.`,
+  title: 'List your PG, hostel or service',
+  description: `PG owners, mess, tiffin, laundry, libraries and transport: reach students and working people in your city on ${SITE.brand}. Free to list.`,
   alternates: { canonical: '/partner' },
 };
 
@@ -52,7 +52,7 @@ export default async function PartnerPage() {
         </div>
         <aside className="side-card" id="apply">
           <h2 style={{ fontSize: 20 }}>List your service</h2>
-          <PartnerForm cities={cities.length ? cities : ['Kota']} ownerApp={SITE.ownerApp} />
+          <PartnerForm cities={cities} ownerApp={SITE.ownerApp} />
         </aside>
       </div>
     </main>

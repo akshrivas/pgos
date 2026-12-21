@@ -114,7 +114,7 @@ export function LoginPanel() {
         photo from Google. We never post anything.
       </p>
       <p className="note">
-        <Link href="/kota">Just browsing? See PGs in Kota</Link>
+        <Link href="/cities">Just browsing? See places in every city</Link>
       </p>
     </div>
   );

@@ -17,8 +17,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const cat = pick(one(await searchParams, 'category'));
   const what = cat ? CATEGORY[cat].plural : 'Mess, tiffin, laundry and study spaces';
   return {
-    title: `${what} in ${city} for students`,
-    description: `${what} near PGs and coaching centres in ${city}. Prices, timings and WhatsApp, checked by our team.`,
+    title: `${what} in ${city}`,
+    description: `${what} near PGs, colleges and offices in ${city}. Prices, timings and WhatsApp, checked by our team.`,
     alternates: { canonical: cat ? `/${slug}/services?category=${cat}` : `/${slug}/services` },
   };
 }
@@ -78,7 +78,7 @@ export default async function ServicesPage({ params, searchParams }: Props) {
           <div className="empty">
             <b style={{ color: 'var(--ink)' }}>No {cat ? CATEGORY[cat].plural.toLowerCase() : 'services'} listed here yet.</b>
             <p>
-              Run one? <Link href="/partner" style={{ color: 'var(--brand)', fontWeight: 600 }}>List it for free</Link> and students in {city} can find you.
+              Run one? <Link href="/partner" style={{ color: 'var(--brand)', fontWeight: 600 }}>List it for free</Link> and people in {city} can find you.
             </p>
           </div>
         )}

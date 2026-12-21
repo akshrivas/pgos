@@ -3,29 +3,25 @@ import Link from 'next/link';
 import { Logo } from '../components/Cover';
 import { BottomNav } from '../components/BottomNav';
 import { StudentNav } from '../components/StudentNav';
-import { getCities } from '../lib/api';
-import { citySlug } from '../lib/format';
 import { SITE } from '../site';
 import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: `${SITE.brand} · ${SITE.tagline}`, template: `%s · ${SITE.brand}` },
-  description: 'PGs and hostels with live free beds, plus mess, tiffin, laundry and study spaces for students. Talk to owners on WhatsApp. No brokerage.',
+  description: 'PGs, hostels and shared rooms with live free beds in any city, for students and working people. Mess, tiffin and laundry nearby. Talk to owners on WhatsApp. No brokerage.',
   openGraph: { siteName: SITE.brand, type: 'website' },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#5B2EE5' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#16142E' };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const cities = await getCities().catch(() => []);
-  const city = citySlug(cities[0]?.city ?? 'Kota');
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
       </head>
       <body>
         <header className="header">
@@ -35,21 +31,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <BrandName tagline />
             </Link>
             <nav>
-              <Link className="link" href={`/${city}`}>
-                PGs
+              <Link className="link" href="/cities">
+                Find a place
               </Link>
-              <Link className="link" href={`/${city}/services`}>
-                Mess &amp; services
+              <Link className="link" href="/cities#services">
+                Food &amp; services
               </Link>
-              <a className="link" href={SITE.ownerApp}>
-                For PG owners
-              </a>
               <Link className="link" href="/saved">
                 Saved
               </Link>
-              <Link className="btn btn-ghost hide-sm" href="/partner">
-                List your business
-              </Link>
+              <a className="link" href={SITE.ownerApp}>
+                For owners
+              </a>
               <StudentNav />
             </nav>
           </div>
@@ -67,12 +60,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Logo />
                 <BrandName />
               </Link>
-              <p>Rooms with live free beds, food, laundry and study spaces for students. Rent is paid directly to the owner; we never take a cut.</p>
+              <p>Rooms with live free beds in any city, plus food, laundry and study spaces nearby. Rent is paid directly to the owner; we never take a cut.</p>
               <p style={{ marginTop: 18 }}>© {new Date().getFullYear()} {SITE.brand}</p>
             </div>
             <nav>
-              <Link href={`/${city}`}>PGs and hostels</Link>
-              <Link href={`/${city}/services`}>Mess, tiffin and more</Link>
+              <Link href="/cities">Find a place</Link>
+              <Link href="/cities#services">Food and services</Link>
               <a href={SITE.ownerApp}>For PG owners</a>
               <Link href="/partner">List your business</Link>
               <a href={`${SITE.api}/terms`}>Terms</a>
@@ -80,22 +73,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </nav>
           </div>
         </footer>
-        <BottomNav city={city} />
+        <BottomNav />
       </body>
     </html>
   );
 }
 
-/** "Kota Nest" with the second word in marigold, and an optional small tagline under it. */
+/** The brand word, with an optional tagline under it. */
 function BrandName({ tagline }: { tagline?: boolean }) {
-  const [first, ...rest] = SITE.brand.split(' ');
   return (
     <span className="brand-name">
-      <span>
-        {first}
-        {rest.length ? <b>{rest.join(' ')}</b> : null}
-      </span>
-      {tagline ? <small>Stay · Study · Grow</small> : null}
+      <span>{SITE.brand}</span>
+      {tagline ? <small>{SITE.tagline}</small> : null}
     </span>
   );
 }

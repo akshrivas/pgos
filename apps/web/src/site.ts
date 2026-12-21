@@ -1,7 +1,9 @@
 /** Brand and addresses for the customer website. Change the name here (or NEXT_PUBLIC_BRAND). */
 export const SITE = {
-  brand: process.env.NEXT_PUBLIC_BRAND ?? 'Kota Nest',
-  tagline: 'Find a PG with free beds today',
+  brand: process.env.NEXT_PUBLIC_BRAND ?? 'Settle',
+  tagline: 'Settle in, anywhere',
+  /** The signed-in visitor's own page (rent, receipts, mess) at /my. */
+  myName: 'My Stay',
   /** Where this website is served, for links and the sitemap. */
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3100').replace(/\/$/, ''),
   /** The PG Manager API: public listings and the legal pages. */

@@ -190,7 +190,7 @@ export function AccountPanel() {
           <h2>My enquiries</h2>
           {enquiries.length === 0 ? (
             <p className="soft">
-              Nothing yet. <Link href="/kota">Find a PG in Kota</Link> and tap “Ask the owner”.
+              Nothing yet. <Link href="/cities">Find a place to stay</Link> and tap “Ask the owner”.
             </p>
           ) : (
             <ul className="my-enquiries">

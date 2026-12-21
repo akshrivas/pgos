@@ -86,3 +86,15 @@ export const getPartnerCities = () => get<{ city: string; category: PartnerCateg
 export const searchPartners = (params: URLSearchParams) =>
   get<{ city: string; category: PartnerCategory | null; count: number; items: Partner[] }>(`/partners?${params.toString()}`);
 export const getPartner = (slug: string) => get<Partner & { whatsappUrl: string }>(`/partners/${encodeURIComponent(slug)}`);
+
+/**
+ * Listings across every city: the API searches one city at a time, so ask each city in parallel
+ * (cached for a minute) and interleave them, keeping each city's own ranking.
+ */
+export async function searchAllCities(extra: Record<string, string> = {}): Promise<{ cities: { city: string; listings: number }[]; items: ListingCardData[] }> {
+  const cities = await getCities().catch(() => [] as { city: string; listings: number }[]);
+  const lists = await Promise.all(cities.map((c) => searchListings(new URLSearchParams({ city: c.city, ...extra })).then((r) => r.items).catch(() => [] as ListingCardData[])));
+  const items: ListingCardData[] = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (l[i]) items.push(l[i]!);
+  return { cities, items };
+}

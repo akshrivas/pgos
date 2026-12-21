@@ -22,7 +22,7 @@ export function StudentNav() {
     return () => window.removeEventListener(STUDENT_CHANGED, read);
   }, []);
   return name ? (
-    <Link className="link keep student-chip" href="/my" title="My Kota">
+    <Link className="link keep student-chip" href="/my" title="My Stay">
       <span className="avatar" aria-hidden>
         {name.charAt(0).toUpperCase()}
       </span>

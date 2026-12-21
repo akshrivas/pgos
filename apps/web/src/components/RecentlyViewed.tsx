@@ -19,7 +19,7 @@ export function RecentlyViewed() {
     <section className="hsec">
       <div className="hsec-head">
         <h2>
-          <span className="hsec-ico" style={{ color: '#5B2EE5' }}>
+          <span className="hsec-ico" style={{ color: 'var(--brand)' }}>
             <IClock />
           </span>
           Recently viewed

@@ -238,9 +238,11 @@ live data until a separate preview database is set up.
   deposit, receipts, a `upi://pay` link for the dues, plus the student's own rating page and referral link (codes/invites are
   created with the link's `createdBy`). Owners, partners and the student can disconnect. Phase 2 (not built): "I paid"
   claims, mess leave by the student, notice requests, laundry pickup.
-- Website look (Dec 2026 redesign): violet `#5B2EE5` + marigold `#FFC727`, Poppins headings, app-style home (hero with city
-  pill and search, category tiles, offer banners, Trending, trust strip, services, sign-in strip, Recently viewed) and a phone
-  bottom tab bar (`BottomNav`, hidden on PG/service pages which have their own WhatsApp bar). Hero art and category icons are
-  inline SVG (`HeroArt`, `Icons`), no stock photos. Saved PGs and Recently viewed are per-browser localStorage snapshots
-  (`lib/saved.ts`), never account data; PG pages always show live beds. Banners and badges only state true things
-  (no fake discounts or distances).
+- Website brand and look (Dec 2026): the site is **Settle** ("Settle in, anywhere"; `SITE.brand`, override with
+  `NEXT_PUBLIC_BRAND`), for anyone moving to any city (students, working people, new in town), never one city. Night ink
+  `#16142E`, coral `#E8484F`, amber `#FFB547`, Sora headings. Home: dark hero with a made-up city map (`MapArt`), search
+  "City, area or PG name" (`/search` picks a city named in the words, else searches every city at `/cities?q=`), city cards,
+  "Popular right now" across cities (`searchAllCities`: one cached API call per city, interleaved), banners, who-it's-for,
+  and a phone bottom tab bar (`BottomNav`; Explore → `/cities`). The signed-in page `/my` is called "My Stay"
+  (`SITE.myName`). Saved PGs and Recently viewed are per-browser localStorage snapshots (`lib/saved.ts`), never account data.
+  Banners and badges only state true things (no fake discounts or distances).
