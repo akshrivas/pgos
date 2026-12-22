@@ -149,7 +149,12 @@ live data until a separate preview database is set up.
   endpoints (`/v1/public/...`, no login) use `prisma.asSystem` and only return published listings of
   active properties, never tenant data. Ranking (`listingScore`): free beds first, then completeness,
   then freshness. Enquiries: 3 per phone per property a day (`TOO_MANY_REQUESTS`).
-- Listing photos are HTTPS links for now; photo upload from the phone (Vercel Blob) is not built yet.
+- Photo upload (PG listings and every partner page): the app picks from the gallery or camera (`expo-image-picker`), shrinks to
+  1600 px JPEG (`expo-image-manipulator`) and POSTs the raw image to `POST /properties/:id/photos` (`property.manage`) or
+  `POST /partner/:id/photos` (login phone owns the partner). `PhotoStorage` checks the bytes (JPEG/PNG/WebP, 4 MB, `detectPhotoType`)
+  and stores it in a public Vercel Blob store (`BLOB_READ_WRITE_TOKEN`; without it uploads answer `UPLOAD_UNAVAILABLE` and the
+  app offers "paste a link"). The returned HTTPS link goes into `photos[]` and is saved with the listing/partner as before; first
+  photo is the cover. Removed photos stay in Blob (no delete yet). The native app needs a new build for the picker modules.
 - Demo data: `scripts/seed-demo.mjs` (API_URL=…) creates 8 sample Kota PGs with published listings,
   owner logins 9000010001–9000010008, repeat-safe. It refuses to run unless the API returns a demo OTP.
   The website's `NEXT_PUBLIC_DEMO=true` shows a sample-data banner and WhatsApp never opens a chat

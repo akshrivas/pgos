@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, Share, View } from 'react-native';
 import { PropertySwitcher } from '../../src/features/PropertySwitcher';
+import { PhotoPicker } from '../../src/features/photos';
 import { useSelectedProperty } from '../../src/features/queries';
 import { api, SITE_URL } from '../../src/lib/api';
 import { errorMessage } from '../../src/lib/errors';
@@ -43,19 +44,19 @@ export default function ListingScreen() {
   const { property, properties } = useSelectedProperty(false);
   const key = ['org', orgId, 'listing', property?.id ?? ''] as const;
   const q = useQuery({ queryKey: key, queryFn: () => api<Listing>(`/properties/${property!.id}/listing`), enabled: !!orgId && !!property });
-  const [d, setD] = useState<Omit<Listing, 'nearby' | 'photos' | 'summary' | 'exists' | 'slug' | 'reviewStatus' | 'reviewNote' | 'verified'> & { nearby: string; photos: string; mapUrl: string } | null>(null);
+  const [d, setD] = useState<Omit<Listing, 'nearby' | 'photos' | 'summary' | 'exists' | 'slug' | 'reviewStatus' | 'reviewNote' | 'verified'> & { nearby: string; photos: string[]; mapUrl: string } | null>(null);
   useEffect(() => {
     if (!q.data) return;
     const l = q.data;
     const { reviewStatus: _r, reviewNote: _n, verified: _v, summary: _s, exists: _e, slug: _slug, ...rest } = l;
-    setD({ ...rest, nearby: l.nearby.join('\n'), photos: l.photos.join('\n'), mapUrl: l.mapUrl ?? '', contactPhone: l.contactPhone.replace(/^\+91/, '') });
+    setD({ ...rest, nearby: l.nearby.join('\n'), photos: l.photos, mapUrl: l.mapUrl ?? '', contactPhone: l.contactPhone.replace(/^\+91/, '') });
   }, [q.data]);
 
   const save = useMutation({
     mutationFn: (published: boolean) =>
       api<Listing>(`/properties/${property!.id}/listing`, {
         method: 'PUT',
-        body: { ...d!, published, nearby: lines(d!.nearby), photos: lines(d!.photos), mapUrl: d!.mapUrl.trim() || null },
+        body: { ...d!, published, nearby: lines(d!.nearby), photos: d!.photos, mapUrl: d!.mapUrl.trim() || null },
       }),
     onSuccess: (data) => qc.setQueryData(key, data),
   });
@@ -156,13 +157,18 @@ export default function ListingScreen() {
         </Card>
       </Section>
 
+      <Section title={t('photos.title')}>
+        <Card>
+          <PhotoPicker value={d.photos} onChange={(photos) => setD((cur) => (cur ? { ...cur, photos } : cur))} uploadPath={`/properties/${property.id}/photos`} />
+        </Card>
+      </Section>
+
       <Section title={t('listing.more')}>
         <Card>
           <Field label={t('listing.nearby')} value={d.nearby} onChangeText={(v) => set({ nearby: v })} multiline numberOfLines={3} placeholder={t('listing.nearbyPh')} hint={t('listing.oneLine')} />
           <Field label={t('listing.rules')} value={d.rules} onChangeText={(v) => set({ rules: v })} multiline numberOfLines={3} placeholder={t('listing.rulesPh')} />
           <Field label={t('listing.contact')} prefix="+91" keyboardType="phone-pad" value={d.contactPhone} onChangeText={(v) => set({ contactPhone: v })} hint={t('listing.contactHint')} />
           <Field label={t('listing.map')} value={d.mapUrl} onChangeText={(v) => set({ mapUrl: v })} autoCapitalize="none" placeholder="https://maps.app.goo.gl/…" />
-          <Field label={t('listing.photos')} value={d.photos} onChangeText={(v) => set({ photos: v })} multiline numberOfLines={3} autoCapitalize="none" placeholder="https://…" hint={t('listing.photosHint')} />
         </Card>
       </Section>
 

@@ -16,6 +16,7 @@ import { RatingsModule } from './ratings/ratings.module';
 import { ReferralsModule } from './referrals/referrals.module';
 import { MessModule } from './mess/mess.module';
 import { LaundryModule } from './laundry/laundry.module';
+import { UploadsModule } from './uploads/photo-storage';
 import { OrgModule } from './org/org.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PropertiesModule } from './properties/properties.module';
@@ -39,6 +40,7 @@ class ConfigModule {}
       useFactory: (config: AppConfig) => ({ secret: config.JWT_ACCESS_SECRET, signOptions: { algorithm: 'HS256' } }),
     }),
     PrismaModule,
+    UploadsModule,
     AuditModule,
     AuthModule,
     OrgModule,

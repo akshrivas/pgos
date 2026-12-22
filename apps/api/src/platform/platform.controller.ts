@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import {
   adminQueueSchema,
   enquiryUpdateSchema,
@@ -15,13 +15,14 @@ import {
   type ReviewDecisionInput,
   type ReviewStatus,
 } from '@pgos/shared';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { AllowNoOrg, Auth, Public, type AuthContext } from '../common/auth.context';
 import { ZodPipe } from '../common/zod.pipe';
 import { AdminService } from './admin.service';
 import { STUDENT_TOKEN_HEADER } from '../students/students.controller';
 import { StudentsService } from '../students/students.service';
+import { PhotoStorage } from '../uploads/photo-storage';
 import { PartnersService } from './partners.service';
 
 const slugParam = z.string().regex(/^[a-z0-9-]{1,80}$/);
@@ -75,7 +76,19 @@ export class PublicPartnersController {
 /** The partner's own businesses, found by the login phone. No organisation needed. */
 @Controller('partner')
 export class PartnerSelfController {
-  constructor(private readonly partners: PartnersService) {}
+  constructor(
+    private readonly partners: PartnersService,
+    private readonly photos: PhotoStorage,
+  ) {}
+
+  /** Upload one photo for the partner's page (raw image body); returns its public HTTPS link. */
+  @AllowNoOrg()
+  @HttpCode(201)
+  @Post(':id/photos')
+  async uploadPhoto(@Auth() ctx: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    await this.partners.own(ctx.userId, id);
+    return this.photos.savePhoto(`partners/${id}`, req.body);
+  }
 
   @AllowNoOrg()
   @Get()

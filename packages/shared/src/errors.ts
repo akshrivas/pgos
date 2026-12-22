@@ -50,6 +50,8 @@ export const ERROR_CODES = [
   'REFERRAL_EXISTS',
   'REFERRAL_NOT_PENDING',
   'STUDENT_LINK_INVALID',
+  'UPLOAD_UNAVAILABLE',
+  'UPLOAD_INVALID',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

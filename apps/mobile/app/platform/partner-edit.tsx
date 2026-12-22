@@ -5,6 +5,7 @@ import { Check } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { PhotoPicker } from '../../src/features/photos';
 import type { PartnerFull } from '../../src/features/platform';
 import { api } from '../../src/lib/api';
 import { errorMessage } from '../../src/lib/errors';
@@ -22,7 +23,7 @@ interface Draft {
   priceUnit: PriceUnit;
   timings: string;
   offerings: string;
-  photos: string;
+  photos: string[];
   mapUrl: string;
   contactPhone: string;
   available: boolean;
@@ -78,7 +79,7 @@ export default function PartnerEdit() {
       priceUnit: p.priceUnit,
       timings: p.timings,
       offerings: p.offerings.join('\n'),
-      photos: p.photos.join('\n'),
+      photos: p.photos,
       mapUrl: p.mapUrl ?? '',
       contactPhone: p.contactPhone.replace(/^\+91/, ''),
       available: p.available,
@@ -101,7 +102,7 @@ export default function PartnerEdit() {
           priceUnit: d!.priceUnit,
           timings: d!.timings,
           offerings: lines(d!.offerings),
-          photos: lines(d!.photos),
+          photos: d!.photos,
           mapUrl: d!.mapUrl.trim() || null,
           contactPhone: d!.contactPhone,
           available: d!.available,
@@ -152,7 +153,12 @@ export default function PartnerEdit() {
           <Field label={t('partner.city')} value={d.city} onChangeText={(v) => set({ city: v })} />
           <Field label={t('listing.locality')} value={d.locality} onChangeText={(v) => set({ locality: v })} placeholder="Indra Vihar" />
           <Field label={t('listing.map')} value={d.mapUrl} onChangeText={(v) => set({ mapUrl: v })} autoCapitalize="none" placeholder="https://maps.app.goo.gl/…" />
-          <Field label={t('listing.photos')} value={d.photos} onChangeText={(v) => set({ photos: v })} multiline numberOfLines={3} autoCapitalize="none" placeholder="https://…" hint={t('listing.photosHint')} />
+        </Card>
+      </Section>
+
+      <Section title={t('photos.title')}>
+        <Card>
+          <PhotoPicker value={d.photos} onChange={(photos) => setD((cur) => (cur ? { ...cur, photos } : cur))} uploadPath={`/partner/${id}/photos`} />
         </Card>
       </Section>
 

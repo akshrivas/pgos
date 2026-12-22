@@ -44,6 +44,12 @@ export class ErrorFilter implements ExceptionFilter {
         return [HttpStatus.NOT_FOUND, { code: 'NOT_FOUND', message: 'Record not found' }];
       }
     }
+    // body-parser errors (photo uploads too large, broken JSON) carry their own 4xx status.
+    const bp = exception as { type?: unknown; status?: unknown } | null;
+    if (bp && typeof bp.type === 'string' && typeof bp.status === 'number' && bp.status >= 400 && bp.status < 500) {
+      if (bp.type === 'entity.too.large') return [HttpStatus.PAYLOAD_TOO_LARGE, { code: 'UPLOAD_INVALID', message: 'Request body is too large' }];
+      return [bp.status, { code: 'VALIDATION_FAILED', message: 'Request body could not be read' }];
+    }
     return [HttpStatus.INTERNAL_SERVER_ERROR, { code: 'INTERNAL', message: 'Something went wrong' }];
   }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import {
   enquiryCreateSchema,
   enquiryUpdateSchema,
@@ -9,12 +9,13 @@ import {
   type ListingUpdateInput,
   type PublicSearchInput,
 } from '@pgos/shared';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Can, Org, Public, type OrgContext } from '../common/auth.context';
 import { ZodPipe } from '../common/zod.pipe';
 import { STUDENT_TOKEN_HEADER } from '../students/students.controller';
 import { StudentsService } from '../students/students.service';
+import { PhotoStorage } from '../uploads/photo-storage';
 import { ListingsService } from './listings.service';
 
 const slugParam = z.string().regex(/^[a-z0-9-]{1,80}$/);
@@ -23,7 +24,19 @@ const propertyQuery = z.object({ propertyId: z.string().uuid().optional() });
 /** Owner side: a property's listing and the enquiries it receives. */
 @Controller()
 export class ListingsController {
-  constructor(private readonly listings: ListingsService) {}
+  constructor(
+    private readonly listings: ListingsService,
+    private readonly photos: PhotoStorage,
+  ) {}
+
+  /** Upload one listing photo (raw image body); returns its public HTTPS link for `photos[]`. */
+  @Can('property.manage')
+  @HttpCode(201)
+  @Post('properties/:id/photos')
+  async uploadPhoto(@Org() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    await this.listings.assertProperty(ctx, id);
+    return this.photos.savePhoto(`listings/${id}`, req.body);
+  }
 
   @Get('properties/:id/listing')
   get(@Org() ctx: OrgContext, @Param('id', ParseUUIDPipe) id: string) {

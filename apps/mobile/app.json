@@ -37,6 +37,13 @@
       "expo-font",
       "expo-notifications",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos of your PG or business to show on your public page.",
+          "cameraPermission": "Take photos of your PG or business to show on your public page."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",

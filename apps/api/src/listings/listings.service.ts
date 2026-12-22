@@ -48,6 +48,13 @@ export class ListingsService {
 
   // ── Owner side ─────────────────────────────────────────────────────────
 
+  /** The property exists in this org and the caller may work on it. */
+  async assertProperty(ctx: OrgContext, propertyId: string): Promise<void> {
+    assertPropertyAccess(ctx, propertyId);
+    const found = await this.prisma.withOrg(ctx.orgId, (tx) => tx.property.findUnique({ where: { id: propertyId }, select: { id: true } }));
+    if (!found) throw new ApiError('NOT_FOUND', 'Property not found');
+  }
+
   async getForOwner(ctx: OrgContext, propertyId: string) {
     assertPropertyAccess(ctx, propertyId);
     const owner = await this.prisma.user.findUnique({ where: { id: ctx.userId }, select: { phone: true } });

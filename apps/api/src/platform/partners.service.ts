@@ -205,7 +205,8 @@ export class PartnersService {
     });
   }
 
-  private async own(userId: string, partnerId: string) {
+  /** The logged-in phone owns this partner (else NOT_FOUND). */
+  async own(userId: string, partnerId: string): Promise<void> {
     const phone = await this.platform.userPhone(userId);
     const p = await this.prisma.asSystem((tx) => tx.partner.findUnique({ where: { id: partnerId }, select: { phone: true } }));
     if (!p || p.phone !== phone) throw new ApiError('NOT_FOUND', 'Partner not found');
